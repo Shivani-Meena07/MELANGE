@@ -1,29 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ALERT_RECORDS,
-  DEFAULT_SETTINGS,
-  INCIDENT_HISTORY,
   PERSONNEL_RECORDS,
   RESPONSE_PLANS,
 } from '../../data/sandstormProtocolDemo.js';
-import AlertsSection from './AlertsSection.jsx';
-import ForecastSection from './ForecastSection.jsx';
-import HistorySection from './HistorySection.jsx';
 import ProtocolDialog from './ProtocolDialog.jsx';
-import ResponseSection from './ResponseSection.jsx';
-import SafetySection from './SafetySection.jsx';
+import SandstormDashboard from './SandstormDashboard.jsx';
 import SandstormLayout from './SandstormLayout.jsx';
-import SettingsSection from './SettingsSection.jsx';
 import '../../styles/sandstorm-protocol.css';
-
-function initialSettings() {
-  return {
-    alerts: { ...DEFAULT_SETTINGS.alerts },
-    thresholds: { ...DEFAULT_SETTINGS.thresholds },
-    safety: { ...DEFAULT_SETTINGS.safety },
-    display: { ...DEFAULT_SETTINGS.display },
-  };
-}
 
 function nextPlanId(plans) {
   const maxId = plans.reduce((max, plan) => {
@@ -34,7 +18,6 @@ function nextPlanId(plans) {
 }
 
 export default function SandstormProtocol({ onBack }) {
-  const [activeSection, setActiveSection] = useState('forecast');
   const [alerts, setAlerts] = useState(() => ALERT_RECORDS.map((alert) => ({ ...alert })));
   const [plans, setPlans] = useState(() => RESPONSE_PLANS.map((plan) => ({
     ...plan,
@@ -44,19 +27,15 @@ export default function SandstormProtocol({ onBack }) {
     equipment: [...plan.equipment],
   })));
   const [personnel, setPersonnel] = useState(() => PERSONNEL_RECORDS.map((person) => ({ ...person })));
-  const [incidents] = useState(() => INCIDENT_HISTORY.map((incident) => ({ ...incident })));
-  const [settings, setSettings] = useState(initialSettings);
   const [controls, setControls] = useState({ shields: false, secure: false, teams: false });
   const [selectedAlertId, setSelectedAlertId] = useState(ALERT_RECORDS[0]?.id);
   const [selectedPlanId, setSelectedPlanId] = useState(RESPONSE_PLANS[0]?.id);
   const [selectedPersonnelId, setSelectedPersonnelId] = useState(PERSONNEL_RECORDS[0]?.id);
-  const [selectedIncidentId, setSelectedIncidentId] = useState(INCIDENT_HISTORY[0]?.id);
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState('');
 
   const closeModal = useCallback(() => setModal(null), []);
   const notify = useCallback((message) => setNotice(message), []);
-
   useEffect(() => {
     if (!notice) return undefined;
     const timeout = window.setTimeout(() => setNotice(''), 4000);
@@ -71,11 +50,9 @@ export default function SandstormProtocol({ onBack }) {
   };
 
   const toggleControl = (id, label) => {
-    setControls((current) => {
-      const active = !current[id];
-      notify(`${label} ${active ? 'activated' : 'deactivated'} in local simulation.`);
-      return { ...current, [id]: active };
-    });
+    const active = !controls[id];
+    setControls((current) => ({ ...current, [id]: active }));
+    notify(`${label} ${active ? 'activated' : 'deactivated'} in local simulation.`);
   };
 
   const savePlan = (values, existing) => {
@@ -160,19 +137,6 @@ export default function SandstormProtocol({ onBack }) {
     notify(`${id} marked safe and checked in locally.`);
   };
 
-  const updateSettings = (group, key, value) => {
-    setSettings((current) => ({
-      ...current,
-      [group]: { ...current[group], [key]: value },
-    }));
-  };
-
-  const saveSettings = () => notify('Sandstorm Protocol preferences saved for this demo session.');
-  const resetSettings = () => {
-    setSettings(initialSettings());
-    notify('Sandstorm Protocol settings restored to defaults.');
-  };
-
   const openAlertDetails = (alert) => {
     setModal({
       type: 'details',
@@ -222,98 +186,34 @@ export default function SandstormProtocol({ onBack }) {
     });
   };
 
-  const openIncidentDetails = (incident) => {
-    setModal({
-      type: 'details',
-      title: `Incident Report · ${incident.id}`,
-      description: incident.description,
-      items: [
-        { label: 'Incident', value: incident.name },
-        { label: 'Region', value: incident.region },
-        { label: 'Severity', value: incident.severity },
-        { label: 'Date / Duration', value: `${incident.date} · ${incident.duration}` },
-        { label: 'Environmental Conditions', value: incident.conditions },
-        { label: 'Operations Impacted', value: incident.operations },
-        { label: 'Response Actions', value: incident.response },
-        { label: 'Personnel Safety Outcome', value: incident.outcome },
-      ],
-    });
-  };
-
-  let content;
-  if (activeSection === 'forecast') {
-    content = (
-      <ForecastSection
+  return (
+    <SandstormLayout onBack={onBack} notice={notice}>
+      <SandstormDashboard
         controls={controls}
         onControl={toggleControl}
-        onNavigate={setActiveSection}
-      />
-    );
-  } else if (activeSection === 'alerts') {
-    content = (
-      <AlertsSection
         alerts={alerts}
         selectedAlertId={selectedAlertId}
         onSelectAlert={(alert) => setSelectedAlertId(alert.id)}
-        onUpdateStatus={updateAlertStatus}
-        onViewDetails={openAlertDetails}
-        onViewOperations={openAffectedOperations}
-      />
-    );
-  } else if (activeSection === 'response') {
-    content = (
-      <ResponseSection
+        onUpdateAlertStatus={updateAlertStatus}
+        onViewAlertDetails={openAlertDetails}
+        onViewAffectedOperations={openAffectedOperations}
         plans={plans}
         selectedPlanId={selectedPlanId}
         onSelectPlan={(plan) => setSelectedPlanId(plan.id)}
         onCreatePlan={() => setModal({ type: 'plan-form' })}
         onEditPlan={(plan) => setModal({ type: 'plan-form', plan })}
         onAssignTeam={(plan) => setModal({ type: 'assign-team', plan })}
-        onUpdateStatus={updatePlanStatus}
+        onUpdatePlanStatus={updatePlanStatus}
         onToggleChecklist={toggleChecklist}
         onActivatePlan={activatePlan}
-      />
-    );
-  } else if (activeSection === 'safety') {
-    content = (
-      <SafetySection
         personnel={personnel}
         selectedPersonnelId={selectedPersonnelId}
         onSelectPersonnel={(person) => setSelectedPersonnelId(person.id)}
-        onUpdateStatus={updatePersonnelStatus}
-        onCheckIn={checkInPersonnel}
-        onViewPerson={openPersonnelDetails}
+        onUpdatePersonnelStatus={updatePersonnelStatus}
+        onCheckInPersonnel={checkInPersonnel}
+        onViewPersonnelDetails={openPersonnelDetails}
         onViewProtocol={openSafetyProtocol}
       />
-    );
-  } else if (activeSection === 'history') {
-    content = (
-      <HistorySection
-        incidents={incidents}
-        selectedIncidentId={selectedIncidentId}
-        onSelectIncident={(incident) => setSelectedIncidentId(incident.id)}
-        onViewIncident={openIncidentDetails}
-      />
-    );
-  } else {
-    content = (
-      <SettingsSection
-        settings={settings}
-        onChange={updateSettings}
-        onSave={saveSettings}
-        onReset={resetSettings}
-      />
-    );
-  }
-
-  return (
-    <SandstormLayout
-      activeSection={activeSection}
-      onSectionChange={setActiveSection}
-      onBack={onBack}
-      notice={notice}
-    >
-      {content}
       {modal && (
         <ProtocolDialog
           key={`${modal.type}-${modal.plan?.id || modal.title || 'new'}`}

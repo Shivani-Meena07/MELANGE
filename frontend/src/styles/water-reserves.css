@@ -1,0 +1,266 @@
+.water-reserves .water-reserve-alert {
+  display: grid;
+  min-height: 47px;
+  grid-template-columns: 9px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  border: 1px solid rgb(139 163 107 / 30%);
+  background: linear-gradient(100deg, rgb(67 75 45 / 22%), rgb(23 17 11 / 65%));
+}
+
+.water-reserves .water-reserve-alert--low {
+  border-color: rgb(215 138 81 / 46%);
+  background: linear-gradient(100deg, rgb(112 58 30 / 28%), rgb(23 17 11 / 67%));
+}
+
+.water-reserve-alert__signal {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #92a976;
+  box-shadow: 0 0 9px rgb(146 169 118 / 45%);
+}
+
+.water-reserve-alert--low .water-reserve-alert__signal {
+  background: #d78a51;
+  box-shadow: 0 0 9px rgb(215 138 81 / 53%);
+}
+
+.water-reserve-alert > div {
+  display: grid;
+  gap: 3px;
+}
+
+.water-reserve-alert strong {
+  color: #ead7b7;
+  font-size: 0.53rem;
+  font-weight: 500;
+}
+
+.water-reserve-alert > div > span {
+  color: #b49e7c;
+  font-size: 0.47rem;
+}
+
+.water-reserves-primary,
+.water-reserves-analytics {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+
+.water-reserves-primary {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+
+.water-reserves-analytics {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.15fr) minmax(235px, 0.8fr);
+}
+
+.water-reserves-status {
+  display: grid;
+  min-height: 200px;
+  grid-template-columns: minmax(145px, 0.78fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.water-reserves-status .spice-donut-wrap {
+  min-height: 0;
+}
+
+.water-reserves-status .spice-donut {
+  width: min(100%, 168px);
+}
+
+.water-reserves-status__facts {
+  display: grid;
+  gap: 0;
+}
+
+.water-reserves-status__facts > div {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid rgb(217 154 69 / 14%);
+  color: #bba98e;
+  font-size: 0.48rem;
+}
+
+.water-reserves-status__facts strong {
+  color: #ead7b7;
+  font-size: 0.51rem;
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.water-reserves-status__facts p {
+  margin: 8px 0 0;
+  color: #998567;
+  font-size: 0.43rem;
+  line-height: 1.5;
+}
+
+.water-storage-levels {
+  display: grid;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.water-storage-levels article {
+  padding: 7px 8px;
+  border: 1px solid rgb(184 127 67 / 17%);
+  background: linear-gradient(100deg, rgb(46 30 18 / 66%), rgb(20 14 9 / 48%));
+}
+
+.water-storage-levels__heading,
+.water-storage-levels__readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.water-storage-levels__heading > div {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.water-storage-levels__heading strong {
+  color: #e7d4b4;
+  font-size: 0.52rem;
+  font-weight: 500;
+}
+
+.water-storage-levels__heading > div > span,
+.water-storage-levels__readout span {
+  color: #a99578;
+  font-size: 0.43rem;
+}
+
+.water-storage-levels__meter,
+.water-storage-levels__meter i {
+  display: block;
+  height: 5px;
+}
+
+.water-storage-levels__meter {
+  margin: 8px 0 5px;
+  background: rgb(217 154 69 / 17%);
+}
+
+.water-storage-levels__meter i {
+  background: linear-gradient(90deg, #8c4f26, #d99a45 72%, #efd19b);
+  box-shadow: 0 0 8px rgb(217 154 69 / 35%);
+}
+
+.water-storage-levels__readout strong {
+  color: #e8c996;
+  font-size: 0.49rem;
+  font-weight: 500;
+}
+
+.water-reserves-analytics .spice-chart {
+  height: 158px;
+}
+
+.water-reserves-analytics .spice-horizontal-chart {
+  height: 185px;
+}
+
+.water-threshold-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  align-items: center;
+  gap: 6px 9px;
+  margin-top: 5px;
+  color: #bba98e;
+  font-size: 0.47rem;
+}
+
+.water-threshold-control input {
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 7px;
+  border: 1px solid rgb(176 124 68 / 36%);
+  color: #e1ceb0;
+  background: rgb(15 10 7 / 78%);
+  font: inherit;
+  font-size: 0.5rem;
+}
+
+.water-threshold-control small {
+  grid-column: 2;
+  color: #958165;
+  font-size: 0.42rem;
+}
+
+.water-allocation-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 0.75fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.water-allocation-register .spice-table-scroll {
+  max-height: 290px;
+}
+
+.water-allocation-detail .spice-detail-list {
+  margin-bottom: 10px;
+}
+
+.water-allocation-detail > .spice-button {
+  margin-top: 9px;
+}
+
+@media (max-width: 1150px) {
+  .water-reserves-analytics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .water-reserves-analytics > .spice-panel:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 980px) {
+  .water-reserves-primary,
+  .water-allocation-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .water-reserves-analytics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .water-reserves-analytics > .spice-panel:last-child {
+    grid-column: auto;
+  }
+
+  .water-reserves-status {
+    grid-template-columns: minmax(125px, 0.7fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 460px) {
+  .water-reserves-status {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .water-reserve-alert {
+    grid-template-columns: 9px minmax(0, 1fr);
+  }
+
+  .water-reserve-alert > .spice-status {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

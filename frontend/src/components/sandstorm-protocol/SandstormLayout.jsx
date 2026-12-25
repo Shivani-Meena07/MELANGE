@@ -1,5 +1,4 @@
 import React from 'react';
-import { PROTOCOL_SECTIONS } from '../../data/sandstormProtocolDemo.js';
 import SpiceIcon from '../spice-operations/SpiceIcon.jsx';
 
 function ProtocolHeader({ onBack }) {
@@ -40,8 +39,6 @@ function ProtocolHeader({ onBack }) {
 }
 
 export default function SandstormLayout({
-  activeSection,
-  onSectionChange,
   onBack,
   notice,
   children,
@@ -51,30 +48,8 @@ export default function SandstormLayout({
       <div className="spice-operations__frame" aria-hidden="true" />
       <div className="spice-operations__shell">
         <ProtocolHeader onBack={onBack} />
-        <div className="spice-operations__body">
-          <nav className="spice-sidebar" aria-label="Sandstorm Protocol sections">
-            <span className="spice-sidebar__heading">THREAT RESPONSE</span>
-            <div className="spice-sidebar__items">
-              {PROTOCOL_SECTIONS.map((section, index) => (
-                <button
-                  className={`spice-nav-item${activeSection === section.id ? ' spice-nav-item--active' : ''}`}
-                  key={section.id}
-                  type="button"
-                  aria-current={activeSection === section.id ? 'page' : undefined}
-                  onClick={() => onSectionChange(section.id)}
-                >
-                  <SpiceIcon name={section.icon} size={19} />
-                  <span>{section.label}</span>
-                  <small>0{index + 1}</small>
-                </button>
-              ))}
-            </div>
-            <div className="spice-sidebar__footer">
-              <span className="spice-sidebar__signal" aria-hidden="true" />
-              <span>SECURE RESPONSE LINK</span>
-            </div>
-          </nav>
-          <div className="spice-content" key={activeSection}>
+        <div className="spice-operations__body spice-operations__body--dashboard">
+          <div className="spice-content">
             {children}
           </div>
         </div>

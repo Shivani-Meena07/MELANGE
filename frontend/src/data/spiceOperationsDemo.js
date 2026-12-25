@@ -26,6 +26,28 @@ export const WEEKLY_EXTRACTION = [
   { label: 'SUN', value: 87 },
 ];
 
+export const EXTRACTION_EXPECTED = [
+  { label: 'MON', value: 52 },
+  { label: 'TUE', value: 61 },
+  { label: 'WED', value: 60 },
+  { label: 'THU', value: 74 },
+  { label: 'FRI', value: 73 },
+  { label: 'SAT', value: 84 },
+  { label: 'SUN', value: 91 },
+];
+
+export const EXTRACTION_SCHEDULES = [
+  { id: 'OPS-014', site: 'SP-742 · Northern Dunes', date: '2026-12-26', startTime: '06:00', duration: '6 hours', priority: 'Elevated', notes: 'Morning extraction window', status: 'Planned' },
+  { id: 'OPS-013', site: 'SP-615 · Eastern Basin', date: '2026-12-25', startTime: '19:30', duration: '4 hours', priority: 'Standard', notes: 'Continue active basin run', status: 'Active' },
+  { id: 'OPS-012', site: 'SP-510 · Central Basin', date: '2026-12-25', startTime: '14:00', duration: '3 hours', priority: 'Standard', notes: 'Processing alignment', status: 'Complete' },
+];
+
+export const EXTRACTION_ALERTS = [
+  { id: 'OPS-AL-01', title: 'Yield below expected output', site: 'Central Basin', status: 'Watch', detail: 'Current run is 6% below the illustrative target.' },
+  { id: 'OPS-AL-02', title: 'Extraction window opens soon', site: 'Northern Dunes', status: 'Planned', detail: 'Next scheduled operation begins at 06:00.' },
+  { id: 'OPS-AL-03', title: 'Output stable', site: 'Eastern Basin', status: 'Stable', detail: 'Active operation remains within the demo efficiency band.' },
+];
+
 export const MONTHLY_EXTRACTION = [
   { label: 'JUL', value: 62 },
   { label: 'AUG', value: 69 },

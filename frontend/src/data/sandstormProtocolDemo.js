@@ -1,12 +1,3 @@
-export const PROTOCOL_SECTIONS = [
-  { id: 'forecast', label: 'Forecast', icon: 'pulse' },
-  { id: 'alerts', label: 'Alerts', icon: 'warning' },
-  { id: 'response', label: 'Response', icon: 'operations' },
-  { id: 'safety', label: 'Safety', icon: 'personnel' },
-  { id: 'history', label: 'History', icon: 'reports' },
-  { id: 'settings', label: 'Settings', icon: 'optimize' },
-];
-
 export const REGIONS = [
   'Northern Dunes',
   'Eastern Basin',
@@ -19,9 +10,11 @@ export const THREAT_LEVELS = ['Critical', 'High', 'Moderate', 'Low'];
 
 export const FORECAST_STATS = [
   { label: 'Current Wind Speed', value: '42 km/h', trend: 'Gusts reaching 58 km/h', icon: 'pulse', tone: 'amber' },
+  { label: 'Dust Density', value: '68%', trend: 'Rising across northern perimeter', icon: 'resources', tone: 'amber' },
+  { label: 'Visibility', value: '420 m', trend: 'Declining in the storm corridor', icon: 'eye', tone: 'red' },
   { label: 'Storm Severity', value: 'HIGH', trend: 'Escalating · level 3 of 4', icon: 'warning', tone: 'red' },
   { label: 'Estimated Storm Arrival', value: '2h 15m', trend: 'Northern Dunes perimeter', icon: 'clock' },
-  { label: 'Safety Status', value: 'AT RISK', trend: 'Response readiness required', icon: 'operations', tone: 'red' },
+  { label: 'Threatened Sites', value: '3', trend: 'Active extraction operations', icon: 'sites', tone: 'red' },
 ];
 
 export const FORECAST_TIMELINE = [
@@ -215,59 +208,3 @@ export const SAFETY_PROTOCOLS = [
   { id: 'SAFE-04', title: 'Maintain team communications', description: 'Use scheduled check-ins and report missed confirmations to the response coordinator.' },
   { id: 'SAFE-05', title: 'Verify personnel check-ins', description: 'Reconcile each roster against the last confirmed location before a response plan is closed.' },
 ];
-
-export const INCIDENT_HISTORY = [
-  { id: 'INC-582', name: 'North Expanse Red Front', region: 'Northern Dunes', severity: 'Critical', date: '2026-12-18', duration: '3h 42m', status: 'Resolved', description: 'A fast-moving red-front storm crossed the Northern Dunes extraction perimeter.', conditions: 'Peak wind 91 km/h · visibility 110 m · dust density 94%', operations: 'Two extraction sites suspended; one survey convoy returned to shelter.', response: 'Evacuation plan RSP-176 activated; all teams accounted for within 38 minutes.', outcome: 'No personnel injuries reported. Operations resumed after perimeter clearance.' },
-  { id: 'INC-577', name: 'Eastern Basin Dust Wall', region: 'Eastern Basin', severity: 'High', date: '2026-12-06', duration: '2h 16m', status: 'Resolved', description: 'A dense dust wall reduced visibility across the eastern transport corridor.', conditions: 'Peak wind 68 km/h · visibility 240 m · dust density 78%', operations: 'Convoy traffic paused; equipment protection protocol initiated.', response: 'Basin Safety Unit secured exposed machinery and confirmed shelter access.', outcome: 'All personnel safe; corridor reopened after visibility recovery.' },
-  { id: 'INC-569', name: 'Southern Ridge Crosswind', region: 'Southern Ridge', severity: 'Moderate', date: '2026-11-28', duration: '1h 08m', status: 'Resolved', description: 'A crosswind event briefly exceeded the caution threshold along the ridge.', conditions: 'Peak wind 54 km/h · visibility 620 m · dust density 49%', operations: 'One mobile harvester paused for a scheduled equipment check.', response: 'A local safety lead verified equipment anchors and issued an all-clear.', outcome: 'No disruption to personnel; maintenance check completed.' },
-  { id: 'INC-563', name: 'Central Basin Visibility Drop', region: 'Central Basin', severity: 'High', date: '2026-11-12', duration: '2h 51m', status: 'Resolved', description: 'A dust plume caused a sudden visibility drop near a central basin supply route.', conditions: 'Peak wind 73 km/h · visibility 180 m · dust density 81%', operations: 'Supply route closed; two field teams held at a safe checkpoint.', response: 'Command Support Cell coordinated a staggered return to the depot.', outcome: 'All teams checked in; no equipment loss recorded.' },
-  { id: 'INC-558', name: 'Western Expanse Dust Surge', region: 'Western Expanse', severity: 'Low', date: '2026-10-31', duration: '0h 44m', status: 'Resolved', description: 'A short-duration dust surge crossed the western survey boundary.', conditions: 'Peak wind 38 km/h · visibility 880 m · dust density 31%', operations: 'Survey work briefly paused for a visibility check.', response: 'Perimeter crew confirmed conditions had stabilized.', outcome: 'Survey resumed with no personnel or equipment impact.' },
-  { id: 'INC-551', name: 'North Shelter Perimeter Alert', region: 'Northern Dunes', severity: 'Moderate', date: '2026-10-09', duration: '1h 33m', status: 'Resolved', description: 'A localized gust front approached the North Shelter Delta perimeter.', conditions: 'Peak wind 61 km/h · visibility 460 m · dust density 58%', operations: 'Shelter readiness procedure initiated; nearby work remained paused.', response: 'Mobile Shelter Crew completed a perimeter inspection and headcount.', outcome: 'Shelter remained secure; all personnel accounted for.' },
-];
-
-export const STORM_FREQUENCY = [
-  { label: 'JUL', value: 3 },
-  { label: 'AUG', value: 5 },
-  { label: 'SEP', value: 4 },
-  { label: 'OCT', value: 6 },
-  { label: 'NOV', value: 8 },
-  { label: 'DEC', value: 7 },
-];
-
-export const SEVERITY_DISTRIBUTION = [
-  { label: 'LOW', value: 16 },
-  { label: 'MOD', value: 28 },
-  { label: 'HIGH', value: 42 },
-  { label: 'CRIT', value: 14 },
-];
-
-export const REGION_INCIDENT_FREQUENCY = [
-  { label: 'Northern Dunes', value: 78 },
-  { label: 'Eastern Basin', value: 62 },
-  { label: 'Central Basin', value: 54 },
-  { label: 'Southern Ridge', value: 45 },
-  { label: 'Western Expanse', value: 28 },
-];
-
-export const RESPONSE_DURATION = [
-  { label: 'JUL', value: 42 },
-  { label: 'AUG', value: 38 },
-  { label: 'SEP', value: 35 },
-  { label: 'OCT', value: 31 },
-  { label: 'NOV', value: 28 },
-  { label: 'DEC', value: 24 },
-];
-
-export const DEFAULT_SETTINGS = {
-  alerts: {
-    critical: true,
-    high: true,
-    moderate: true,
-    visibility: true,
-    wind: true,
-    dust: false,
-  },
-  thresholds: { wind: 70, dust: 80, visibility: 250, severity: 'High' },
-  safety: { autoSuspend: false, checkFrequency: '15 minutes', restrictedWarnings: true, emergencyProtocol: true },
-  display: { units: 'Metric', refresh: '60 seconds', notifications: 'Priority only' },
-};

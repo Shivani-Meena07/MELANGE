@@ -1,37 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ALLOCATION_CONFIG,
-  ALLOCATION_RECORDS,
   EQUIPMENT_CONFIG,
   EQUIPMENT_RECORDS,
-  HARVESTER_SECTIONS,
   MAINTENANCE_CONFIG,
   MAINTENANCE_RECORDS,
   SITE_OPTIONS,
-  WATER_ALLOCATION_CONFIG,
-  WATER_ALLOCATIONS,
-  WATER_INITIAL,
-  WATER_RESERVE_FIELDS,
-  WORKFORCE_CONFIG,
-  WORKFORCE_RECORDS,
 } from '../../data/harvesterControlDemo.js';
 import SpiceOperationsLayout from '../spice-operations/SpiceOperationsLayout.jsx';
+import HarvesterDashboard from './HarvesterDashboard.jsx';
 import { RecordFormDialog } from '../module-shared/ModuleSupport.jsx';
-import {
-  EquipmentInventory,
-  MachineryOverview,
-  MaintenanceSchedule,
-  ResourceAllocation,
-  WaterManagement,
-  WorkforceManagement,
-} from './HarvesterSections.jsx';
 import '../../styles/harvester-control.css';
 
 const COLLECTIONS = {
   equipment: { config: EQUIPMENT_CONFIG, initial: EQUIPMENT_RECORDS, prefix: 'MH' },
-  allocation: { config: ALLOCATION_CONFIG, initial: ALLOCATION_RECORDS, prefix: 'AL' },
-  waterAllocations: { config: WATER_ALLOCATION_CONFIG, initial: WATER_ALLOCATIONS, prefix: 'WAL' },
-  workforce: { config: WORKFORCE_CONFIG, initial: WORKFORCE_RECORDS, prefix: 'PER' },
   maintenance: { config: MAINTENANCE_CONFIG, initial: MAINTENANCE_RECORDS, prefix: 'MNT' },
 };
 
@@ -43,18 +24,39 @@ function nextId(records, prefix) {
   return `${prefix}-${String(highest + 1).padStart(3, '0')}`;
 }
 
-function defaultValues(config, collection, records) {
-  const fields = config.fields;
-  const values = fields.reduce((current, field) => {
+function futureDate(days = 7) {
+  return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function defaultValues(collection, records, equipment) {
+  const { config, prefix } = COLLECTIONS[collection];
+  const values = config.fields.reduce((current, field) => {
     current[field.key] = field.type === 'select' ? field.options?.[0] || '' : '';
     return current;
   }, {});
-  values.id = nextId(records, COLLECTIONS[collection].prefix);
-  if (collection === 'equipment') Object.assign(values, { site: 'Unassigned', status: 'Operational', utilization: '0', condition: 'Good', lastMaintenance: '2026-12-25', nextMaintenance: '2027-01-25' });
-  if (collection === 'allocation') Object.assign(values, { resource: 'Refined spice reserve', required: '0', allocated: '0', remaining: '0', status: 'Planned' });
-  if (collection === 'waterAllocations') Object.assign(values, { site: SITE_OPTIONS[1], allocated: '0', consumed: '0', status: 'Planned' });
-  if (collection === 'workforce') Object.assign(values, { site: SITE_OPTIONS[0], shift: 'Day', availability: 'Available', status: 'On Duty' });
-  if (collection === 'maintenance') Object.assign(values, { scheduled: '2026-12-25', priority: 'Standard', status: 'Scheduled' });
+  values.id = nextId(records, prefix);
+
+  if (collection === 'equipment') {
+    Object.assign(values, {
+      site: 'Unassigned',
+      status: 'Operational',
+      utilization: '0',
+      condition: 'Good',
+      lastMaintenance: new Date().toISOString().slice(0, 10),
+      nextMaintenance: futureDate(30),
+    });
+  } else {
+    const linkedEquipment = equipment[0];
+    Object.assign(values, {
+      equipmentId: linkedEquipment?.id || '',
+      equipmentName: linkedEquipment?.name || '',
+      type: 'Preventive service',
+      scheduled: futureDate(),
+      priority: 'Standard',
+      technician: 'J. Noor',
+      status: 'Scheduled',
+    });
+  }
   return values;
 }
 
@@ -66,14 +68,10 @@ function prepareValues(values, fields) {
 }
 
 export default function HarvesterControl({ onBack }) {
-  const [activeSection, setActiveSection] = useState('overview');
-  const [data, setData] = useState(() => Object.fromEntries(
-    Object.entries(COLLECTIONS).map(([key, config]) => [key, config.initial.map((record) => ({ ...record }))]),
-  ));
-  const [water, setWater] = useState({ ...WATER_INITIAL });
+  const [equipment, setEquipment] = useState(() => EQUIPMENT_RECORDS.map((record) => ({ ...record })));
+  const [maintenance, setMaintenance] = useState(() => MAINTENANCE_RECORDS.map((record) => ({ ...record })));
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState('');
-  const currentSection = HARVESTER_SECTIONS.find((item) => item.id === activeSection) || HARVESTER_SECTIONS[0];
 
   const notify = useCallback((message) => setNotice(message), []);
   useEffect(() => {
@@ -82,195 +80,100 @@ export default function HarvesterControl({ onBack }) {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  const recordsFor = (collection) => collection === 'equipment' ? equipment : maintenance;
   const openRecordForm = (collection, record = null) => {
-    const config = COLLECTIONS[collection].config;
+    const { config } = COLLECTIONS[collection];
     setModal({
-      type: 'record',
       collection,
       record,
       fields: config.fields,
-      initialValues: record ? { ...record } : defaultValues(config, collection, data[collection]),
+      initialValues: record ? { ...record } : defaultValues(collection, recordsFor(collection), equipment),
     });
   };
 
   const saveRecord = (values) => {
     const { collection, record, fields } = modal;
     const next = prepareValues(values, fields);
-    const duplicate = data[collection].some((item) => item.id === next.id && item.id !== record?.id);
-    if (duplicate) return `A record with ID ${next.id} already exists.`;
-    setData((current) => ({
-      ...current,
-      [collection]: record
-        ? current[collection].map((item) => item.id === record.id ? next : item)
-        : [next, ...current[collection]],
-    }));
+    const existing = recordsFor(collection);
+    if (existing.some((item) => item.id === next.id && item.id !== record?.id)) {
+      return `A record with ID ${next.id} already exists.`;
+    }
+
+    if (collection === 'maintenance') {
+      const linkedEquipment = equipment.find((item) => item.id === next.equipmentId);
+      if (!linkedEquipment) return 'Select an equipment ID that exists in the current fleet register.';
+      next.equipmentName = linkedEquipment.name;
+    }
+
+    const update = collection === 'equipment' ? setEquipment : setMaintenance;
+    update((current) => record
+      ? current.map((item) => item.id === record.id ? next : item)
+      : [next, ...current]);
     notify(`${record ? 'Updated' : 'Added'} ${next.id} in this local demo.`);
     return undefined;
   };
 
-  const openAssignment = (collection, record) => {
-    setModal({
-      type: 'assignment',
-      collection,
-      record,
-      fields: [{ key: 'site', label: 'Assigned Extraction Site', type: 'select', options: SITE_OPTIONS, required: true }],
-      initialValues: { site: record.site || SITE_OPTIONS[0] },
-    });
-  };
-
   const saveAssignment = (values) => {
-    const { collection, record } = modal;
-    setData((current) => ({
-      ...current,
-      [collection]: current[collection].map((item) => item.id === record.id ? { ...item, site: values.site } : item),
-    }));
+    const { record } = modal;
+    setEquipment((current) => current.map((item) => (
+      item.id === record.id ? { ...item, site: values.site } : item
+    )));
     notify(`${record.id} reassigned to ${values.site}.`);
   };
 
-  const updateStatus = (collection, record, status) => {
-    setData((current) => ({
-      ...current,
-      [collection]: current[collection].map((item) => item.id === record.id ? { ...item, status } : item),
-    }));
+  const updateEquipmentStatus = (record, status) => {
+    setEquipment((current) => current.map((item) => (
+      item.id === record.id ? { ...item, status } : item
+    )));
     notify(`${record.id} status changed to ${status}.`);
   };
 
-  const openReserveDialog = () => setModal({
-    type: 'reserve',
-    fields: WATER_RESERVE_FIELDS,
-    initialValues: {
-      total: String(water.total),
-      available: String(water.available),
-      reserved: String(water.reserved),
-      consumption: String(water.consumption),
-      dailyRate: String(water.dailyRate),
-    },
+  const openAssignment = (record) => setModal({
+    type: 'assignment',
+    record,
+    fields: [{ key: 'site', label: 'Assigned Extraction Site', type: 'select', options: SITE_OPTIONS, required: true }],
+    initialValues: { site: record.site || SITE_OPTIONS[0] },
   });
-
-  const saveReserves = (values) => {
-    const next = prepareValues(values, WATER_RESERVE_FIELDS);
-    if (next.available + next.reserved > next.total) {
-      return 'Available and reserved water cannot exceed the total reserve.';
-    }
-    setWater((current) => ({ ...current, ...next }));
-    notify('Water reserve quantities updated in the local ledger.');
-    return undefined;
-  };
-
-  const replenish = () => {
-    setWater((current) => ({
-      ...current,
-      total: current.total + 1500,
-      available: current.available + 1500,
-      lastReplenishment: 'Replenished +1,500 L · simulated',
-    }));
-    notify('A simulated 1,500 L replenishment was added to available reserves.');
-  };
-
-  const navigateToModule = (route) => {
-    window.location.hash = route;
-  };
-
-  let content;
-  if (activeSection === 'overview') {
-    content = (
-      <MachineryOverview
-        onNavigate={setActiveSection}
-        onRouteNavigate={navigateToModule}
-        onAddEquipment={() => openRecordForm('equipment')}
-        onAllocateMachinery={() => {
-          const target = data.equipment.find((record) => record.site === 'Unassigned') || data.equipment[0];
-          if (target) openAssignment('equipment', target);
-        }}
-        onScheduleMaintenance={() => openRecordForm('maintenance')}
-      />
-    );
-  } else if (activeSection === 'inventory') {
-    content = (
-      <EquipmentInventory
-        records={data.equipment}
-        onAdd={() => openRecordForm('equipment')}
-        onEdit={(record) => openRecordForm('equipment', record)}
-        onAssign={(record) => openAssignment('equipment', record)}
-        onUpdateStatus={(record, status) => updateStatus('equipment', record, status)}
-      />
-    );
-  } else if (activeSection === 'allocation') {
-    content = (
-      <ResourceAllocation
-        records={data.allocation}
-        onAdd={() => openRecordForm('allocation')}
-        onEdit={(record) => openRecordForm('allocation', record)}
-        onAssign={(record) => openAssignment('allocation', record)}
-        onUpdateStatus={(record, status) => updateStatus('allocation', record, status)}
-      />
-    );
-  } else if (activeSection === 'water') {
-    content = (
-      <WaterManagement
-        records={data.waterAllocations}
-        water={water}
-        onAdd={() => openRecordForm('waterAllocations')}
-        onEdit={(record) => openRecordForm('waterAllocations', record)}
-        onAssign={(record) => openAssignment('waterAllocations', record)}
-        onUpdateStatus={(record, status) => updateStatus('waterAllocations', record, status)}
-        onReserveChange={openReserveDialog}
-        onReplenish={replenish}
-        onThresholdChange={(value) => setWater((current) => ({ ...current, warningThreshold: Math.max(0, value) }))}
-      />
-    );
-  } else if (activeSection === 'workforce') {
-    content = (
-      <WorkforceManagement
-        records={data.workforce}
-        onAdd={() => openRecordForm('workforce')}
-        onEdit={(record) => openRecordForm('workforce', record)}
-        onAssign={(record) => openAssignment('workforce', record)}
-        onUpdateStatus={(record, status) => updateStatus('workforce', record, status)}
-      />
-    );
-  } else {
-    content = (
-      <MaintenanceSchedule
-        records={data.maintenance}
-        onAdd={() => openRecordForm('maintenance')}
-        onEdit={(record) => openRecordForm('maintenance', record)}
-        onUpdateStatus={(record, status) => updateStatus('maintenance', record, status)}
-        onMarkComplete={(record) => updateStatus('maintenance', record, 'Complete')}
-      />
-    );
-  }
 
   return (
     <SpiceOperationsLayout
       className="harvester-control"
-      activeSection={activeSection}
-      sectionTitle={currentSection.label}
+      activeSection="dashboard"
+      sectionTitle="Machinery Dashboard"
       moduleName="HARVESTER CONTROL"
       moduleSubtitle="Machinery & Resource Allocation"
       brandCaption="FIELD SYSTEMS MANAGEMENT"
-      sections={HARVESTER_SECTIONS}
+      sections={[]}
       sidebarHeading="FLEET CONTROL"
       footerLabel="SECURE COMMAND LINK"
-      onSectionChange={setActiveSection}
       onBack={onBack}
       notice={notice}
+      showSidebar={false}
     >
-      {content}
+      <HarvesterDashboard
+        equipment={equipment}
+        maintenance={maintenance}
+        onAddEquipment={() => openRecordForm('equipment')}
+        onEditEquipment={(record) => openRecordForm('equipment', record)}
+        onAssignEquipment={openAssignment}
+        onUpdateEquipmentStatus={updateEquipmentStatus}
+        onScheduleMaintenance={() => openRecordForm('maintenance')}
+        onEditMaintenance={(record) => openRecordForm('maintenance', record)}
+      />
       {modal && (
         <RecordFormDialog
-          key={`${modal.type}-${modal.collection || 'reserves'}-${modal.record?.id || 'new'}`}
-          title={modal.type === 'reserve'
-            ? 'Update Water Reserves'
-            : modal.type === 'assignment'
-              ? `Reassign ${modal.record.id}`
-              : `${modal.record ? 'Edit' : 'Add'} ${modal.collection === 'equipment' ? 'Equipment' : modal.collection === 'allocation' ? 'Resource Allocation' : modal.collection === 'waterAllocations' ? 'Water Allocation' : modal.collection === 'workforce' ? 'Personnel' : 'Maintenance Record'}`}
+          key={`${modal.type || modal.collection}-${modal.record?.id || 'new'}`}
+          title={modal.type === 'assignment'
+            ? `Reassign ${modal.record.id}`
+            : `${modal.record ? 'Edit' : 'Add'} ${modal.collection === 'equipment' ? 'Equipment' : 'Maintenance Schedule'}`}
           fields={modal.fields}
           initialValues={modal.initialValues}
           onClose={() => setModal(null)}
-          onSave={modal.type === 'reserve' ? saveReserves : modal.type === 'assignment' ? saveAssignment : saveRecord}
-          submitLabel={modal.type === 'reserve' ? 'Update Reserves' : modal.type === 'assignment' ? 'Confirm Assignment' : modal.record ? 'Save Changes' : 'Add Record'}
-          lockedKeys={modal.record && modal.type === 'record' ? ['id'] : []}
+          onSave={modal.type === 'assignment' ? saveAssignment : saveRecord}
+          submitLabel={modal.type === 'assignment'
+            ? 'Confirm Assignment'
+            : modal.record ? 'Save Changes' : modal.collection === 'equipment' ? 'Add Equipment' : 'Schedule Service'}
+          lockedKeys={modal.record && modal.type !== 'assignment' ? ['id'] : []}
         />
       )}
     </SpiceOperationsLayout>

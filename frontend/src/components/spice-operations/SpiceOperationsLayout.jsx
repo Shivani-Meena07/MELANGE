@@ -101,6 +101,7 @@ export default function SpiceOperationsLayout({
   sidebarHeading,
   footerLabel,
   className,
+  showSidebar = true,
   children,
 }) {
   return (
@@ -114,15 +115,17 @@ export default function SpiceOperationsLayout({
           brandCaption={brandCaption}
           onBack={onBack}
         />
-        <div className="spice-operations__body">
-          <SpiceSidebar
-            activeSection={activeSection}
-            onSectionChange={onSectionChange}
-            sections={sections}
-            moduleName={moduleName}
-            sidebarHeading={sidebarHeading}
-            footerLabel={footerLabel}
-          />
+        <div className={`spice-operations__body${showSidebar ? '' : ' spice-operations__body--dashboard'}`}>
+          {showSidebar && (
+            <SpiceSidebar
+              activeSection={activeSection}
+              onSectionChange={onSectionChange}
+              sections={sections}
+              moduleName={moduleName}
+              sidebarHeading={sidebarHeading}
+              footerLabel={footerLabel}
+            />
+          )}
           <div className="spice-content" key={activeSection}>
             {children}
           </div>

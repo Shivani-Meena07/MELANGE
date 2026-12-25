@@ -6,6 +6,7 @@ import SpiceOperations from './spice-operations/SpiceOperations.jsx';
 import SandstormProtocol from './sandstorm-protocol/SandstormProtocol.jsx';
 
 const ImperialCommand = lazy(() => import('./imperial-command/ImperialCommand.jsx'));
+const WaterReserves = lazy(() => import('./water-reserves/WaterReserves.jsx'));
 const HarvesterControl = lazy(() => import('./harvester-control/HarvesterControl.jsx'));
 const DuneArchives = lazy(() => import('./dune-archives/DuneArchives.jsx'));
 
@@ -35,16 +36,22 @@ const MODULES = [
     screen: 4,
   },
   {
-    id: 'machinery-allocation',
-    label: 'Machinery & Resource Allocation',
-    displayLabel: 'HARVESTER CONTROL',
+    id: 'water-reserves',
+    label: 'Water Resource Management',
+    displayLabel: 'WATER RESERVES',
     screen: 5,
+  },
+  {
+    id: 'machinery-allocation',
+    label: 'Machinery Management',
+    displayLabel: 'HARVESTER CONTROL',
+    screen: 6,
   },
   {
     id: 'maintenance-history',
     label: 'Maintenance & Incident History',
     displayLabel: 'DUNE ARCHIVES',
-    screen: 6,
+    screen: 7,
   },
 ];
 
@@ -55,6 +62,7 @@ const MONITOR_HOTSPOTS = [
   { screen: 4, left: 51.1, top: 27.6, width: 8.7, height: 8.2 },
   { screen: 5, left: 61, top: 27.9, width: 8.4, height: 8.6 },
   { screen: 6, left: 70.3, top: 28, width: 8.8, height: 10.1 },
+  { screen: 7, left: 80.2, top: 27.8, width: 8.4, height: 9.4 },
 ];
 
 function getModuleFromHash() {
@@ -113,6 +121,14 @@ export default function ControlRoom({ reducedMotion: parentReducedMotion }) {
     return (
       <Suspense fallback={<div className="module-chunk-loading" role="status">LOADING COMMAND CENTRE...</div>}>
         <ImperialCommand onBack={returnToCommand} />
+      </Suspense>
+    );
+  }
+
+  if (selectedModule?.id === 'water-reserves') {
+    return (
+      <Suspense fallback={<div className="module-chunk-loading" role="status">OPENING WATER RESERVES...</div>}>
+        <WaterReserves onBack={returnToCommand} />
       </Suspense>
     );
   }

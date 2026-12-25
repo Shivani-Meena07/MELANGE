@@ -236,6 +236,11 @@
   padding-top: 13px;
 }
 
+.spice-operations__body--dashboard {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
 .spice-sidebar {
   display: flex;
   min-height: 0;
@@ -1865,6 +1870,10 @@
     padding-top: 8px;
   }
 
+  .spice-operations__body--dashboard {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
   .spice-sidebar {
     min-height: 0;
     flex-direction: row;
@@ -1992,6 +2001,10 @@
     min-height: calc(100svh - 118px);
     grid-template-rows: auto minmax(0, 1fr);
     padding-top: 7px;
+  }
+
+  .spice-operations__body--dashboard {
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .spice-sidebar__items {
@@ -2203,5 +2216,261 @@
   .spice-operations *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .spice-extraction-module .spice-stat-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .spice-extraction-dashboard-grid,
+  .spice-extraction-dashboard-grid--lower,
+  .spice-extraction-sidebar {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+  }
+
+  .spice-extraction-dashboard-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(330px, 0.75fr);
+  }
+
+  .spice-extraction-dashboard-grid--lower {
+    grid-template-columns: minmax(0, 1.45fr) minmax(340px, 0.85fr);
+  }
+
+  .spice-extraction-sidebar {
+    grid-template-rows: auto auto;
+  }
+
+  .spice-extraction-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 13px;
+    margin: 0 0 7px;
+    color: #bba98e;
+    font-size: 0.48rem;
+  }
+
+  .spice-extraction-chart-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .spice-extraction-chart-legend i {
+    width: 14px;
+    height: 2px;
+    background: #d99a45;
+    box-shadow: 0 0 6px rgb(217 154 69 / 45%);
+  }
+
+  .spice-extraction-chart-legend span:last-child i {
+    background: #f1e7d4;
+    opacity: 0.7;
+  }
+
+  .spice-extraction-trend-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .spice-extraction-trend-pair .spice-chart {
+    min-height: 135px;
+  }
+
+  .spice-extraction-schedules,
+  .spice-extraction-machinery,
+  .spice-extraction-alerts {
+    display: grid;
+    gap: 0;
+    margin: 0 0 9px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .spice-extraction-schedules li,
+  .spice-extraction-machinery li,
+  .spice-extraction-alerts li {
+    display: grid;
+    min-height: 48px;
+    grid-template-columns: 8px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid rgb(217 154 69 / 14%);
+  }
+
+  .spice-extraction-schedules__mark,
+  .spice-extraction-machinery__signal,
+  .spice-extraction-alerts__mark {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #dfa957;
+    box-shadow: 0 0 7px rgb(217 154 69 / 35%);
+  }
+
+  .spice-extraction-schedules li > div,
+  .spice-extraction-machinery li > div,
+  .spice-extraction-alerts li > div {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .spice-extraction-schedules li strong,
+  .spice-extraction-machinery li strong,
+  .spice-extraction-alerts li strong {
+    overflow: hidden;
+    color: #e7d4b4;
+    font-size: 0.51rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+
+  .spice-extraction-schedules li > div span,
+  .spice-extraction-machinery li > div span,
+  .spice-extraction-machinery li > span:last-child,
+  .spice-extraction-alerts li > div span {
+    color: #a99578;
+    font-size: 0.44rem;
+    line-height: 1.45;
+  }
+
+  .spice-extraction-schedules li > button {
+    padding: 4px 6px;
+    border: 1px solid rgb(217 154 69 / 30%);
+    color: #e0c49a;
+    background: rgb(57 36 23 / 40%);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.45rem;
+  }
+
+  .spice-extraction-alerts li {
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+  }
+
+  .spice-extraction-alerts__mark--watch {
+    background: #d78a51;
+  }
+
+  .spice-extraction-alerts__mark--planned {
+    background: #d9a24f;
+  }
+
+  .spice-extraction-alerts__mark--stable {
+    background: #8ba36b;
+  }
+
+  .spice-extraction-progress {
+    display: grid;
+    min-width: 82px;
+    grid-template-columns: minmax(35px, 1fr) auto;
+    align-items: center;
+    gap: 5px;
+    color: #ddc69f;
+    font-size: 0.44rem;
+  }
+
+  .spice-extraction-progress > i,
+  .spice-extraction-progress > i > span {
+    display: block;
+    height: 3px;
+  }
+
+  .spice-extraction-progress > i {
+    background: rgb(217 154 69 / 18%);
+  }
+
+  .spice-extraction-progress > i > span {
+    background: linear-gradient(90deg, #965326, #dfa957);
+  }
+
+  .spice-extraction-site-detail {
+    display: grid;
+    grid-template-columns: minmax(150px, 0.65fr) minmax(0, 1.4fr) minmax(130px, auto);
+    align-items: start;
+    gap: 12px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgb(217 154 69 / 22%);
+  }
+
+  .spice-extraction-site-detail > div:first-child {
+    display: grid;
+    gap: 5px;
+  }
+
+  .spice-extraction-site-detail > div:first-child span {
+    color: #b58b57;
+    font-size: 0.43rem;
+    letter-spacing: 0.1em;
+  }
+
+  .spice-extraction-site-detail > div:first-child strong {
+    color: #ead7b7;
+    font-family: 'Marcellus', Georgia, serif;
+    font-size: 0.95rem;
+    font-weight: 400;
+  }
+
+  .spice-extraction-site-detail .spice-detail-list {
+    margin: 0;
+  }
+
+  .spice-extraction-site-detail > label {
+    display: grid;
+    gap: 6px;
+    color: #bba98e;
+    font-size: 0.46rem;
+  }
+
+  .spice-extraction-site-detail select {
+    min-height: 30px;
+    padding: 4px 6px;
+    border: 1px solid rgb(176 124 68 / 36%);
+    color: #e1ceb0;
+    background: #17100b;
+    font: inherit;
+    font-size: 0.5rem;
+  }
+
+  @media (max-width: 1180px) {
+    .spice-extraction-module .spice-stat-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .spice-extraction-dashboard-grid,
+    .spice-extraction-dashboard-grid--lower {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .spice-extraction-module .spice-stat-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .spice-extraction-trend-pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .spice-extraction-site-detail {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .spice-extraction-schedules li {
+      grid-template-columns: 8px minmax(0, 1fr) auto;
+    }
+
+    .spice-extraction-schedules li > .spice-status {
+      grid-column: 2;
+    }
+
+    .spice-extraction-schedules li > button {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+    }
   }
 }
