@@ -295,11 +295,9 @@
 }
 
 .arrakis-stat__copy > span {
-  overflow: hidden;
   color: #cbb99d;
   font-size: clamp(0.56rem, 0.77vw, 0.7rem);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
 }
 
 .arrakis-stat__copy > strong {
@@ -1123,4 +1121,25 @@
   .arrakis-proceed-button {
     transition: none;
   }
+}
+
+.arrakis-stats__demo {
+  font-size: 0.58rem;
+}
+
+.arrakis-map-panel__header,
+.arrakis-map-placeholder__eyebrow,
+.arrakis-map-placeholder__note,
+.arrakis-section-label {
+  font-size: 0.64rem;
+}
+
+.arrakis-map-placeholder__note,
+.arrakis-map-placeholder__eyebrow {
+  line-height: 1.5;
+}
+
+.arrakis-location-panel__image > span,
+.arrakis-location-caution {
+  font-size: 0.66rem;
 }

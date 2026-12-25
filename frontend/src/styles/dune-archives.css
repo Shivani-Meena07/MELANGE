@@ -4,6 +4,13 @@
   gap: 9px;
 }
 
+.archive-overview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
 .archive-timeline {
   display: grid;
   gap: 0;
@@ -49,6 +56,40 @@
   font-size: 0.53rem;
   font-weight: 500;
   text-overflow: ellipsis;
+}
+
+.archive-severity-list {
+  display: grid;
+  gap: 12px;
+  padding: 10px 0 4px;
+}
+
+.archive-severity-row {
+  display: grid;
+  grid-template-columns: minmax(74px, 0.45fr) minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 9px;
+  color: #c4b398;
+  font-size: 0.66rem;
+}
+
+.archive-severity-row__track {
+  display: block;
+  height: 7px;
+  background: rgb(217 154 69 / 14%);
+}
+
+.archive-severity-row__track i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #8b4e24, #d99a45);
+  box-shadow: 0 0 7px rgb(217 154 69 / 25%);
+}
+
+.archive-severity-row strong {
+  color: #ead4b2;
+  font-weight: 500;
+  text-align: right;
 }
 
 .archive-resolution {

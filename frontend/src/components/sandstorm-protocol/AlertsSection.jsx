@@ -5,13 +5,10 @@ import { FilterSelect, SearchField } from '../spice-operations/SpiceTable.jsx';
 import {
   DetailRows,
   ProtocolBadge,
-  ProtocolHeading,
   ProtocolPanel,
-  ProtocolStats,
   ProtocolTable,
 } from './SandstormComponents.jsx';
 
-const ALERT_STAT_ICON = { Total: 'warning', Critical: 'warning', Active: 'pulse', Resolved: 'operations' };
 const ALERT_COLUMNS = [
   { key: 'id', label: 'Alert ID' },
   { key: 'title', label: 'Alert Title' },
@@ -22,6 +19,7 @@ const ALERT_COLUMNS = [
 ];
 
 export default function AlertsSection({
+  sectionRef,
   alerts,
   selectedAlertId,
   onSelectAlert,
@@ -47,12 +45,6 @@ export default function AlertsSection({
   }, [alerts, region, search, severity, status]);
 
   const selectedAlert = filteredAlerts.find((alert) => alert.id === selectedAlertId) || filteredAlerts[0];
-  const summary = [
-    { label: 'Total Alerts', value: alerts.length, icon: ALERT_STAT_ICON.Total },
-    { label: 'Critical Alerts', value: alerts.filter((alert) => alert.severity === 'Critical').length, icon: ALERT_STAT_ICON.Critical, tone: 'red' },
-    { label: 'Active Alerts', value: alerts.filter((alert) => alert.status === 'Active').length, icon: ALERT_STAT_ICON.Active, tone: 'amber' },
-    { label: 'Resolved Alerts', value: alerts.filter((alert) => alert.status === 'Resolved').length, icon: ALERT_STAT_ICON.Resolved, tone: 'green' },
-  ];
 
   const columns = [
     ...ALERT_COLUMNS,
@@ -87,14 +79,12 @@ export default function AlertsSection({
   ];
 
   return (
-    <div className="spice-section-page sandstorm-section">
-      <ProtocolHeading
-        eyebrow="SANDSTORM PROTOCOL / ALERTS"
-        title="Environmental Alert Register"
-        description="Review, acknowledge, and resolve simulated environmental warnings."
-      />
-      <ProtocolStats items={summary} />
-
+    <section
+      className="sandstorm-module-section sandstorm-section"
+      id="sandstorm-alerts"
+      ref={sectionRef}
+      aria-label="Environmental alerts"
+    >
       <div className="sandstorm-management-grid">
         <ProtocolPanel
           className="sandstorm-list-panel"
@@ -177,6 +167,6 @@ export default function AlertsSection({
           )}
         </ProtocolPanel>
       </div>
-    </div>
+    </section>
   );
 }

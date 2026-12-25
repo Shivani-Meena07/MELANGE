@@ -5,15 +5,14 @@ import { FilterSelect, SearchField } from '../spice-operations/SpiceTable.jsx';
 import {
   DetailRows,
   ProtocolBadge,
-  ProtocolHeading,
   ProtocolPanel,
-  ProtocolStats,
   ProtocolTable,
 } from './SandstormComponents.jsx';
 
 const SAFETY_STATUSES = ['Safe', 'At Risk', 'Evacuating', 'Unconfirmed'];
 
 export default function SafetySection({
+  sectionRef,
   personnel,
   selectedPersonnelId,
   onSelectPersonnel,
@@ -34,12 +33,6 @@ export default function SafetySection({
   }, [personnel, search, status]);
 
   const selectedPerson = filteredPersonnel.find((person) => person.id === selectedPersonnelId) || filteredPersonnel[0];
-  const summary = [
-    { label: 'Personnel at Risk', value: personnel.filter((person) => person.status === 'At Risk').length, icon: 'warning', tone: 'red' },
-    { label: 'Safe Zones', value: SAFETY_ZONES.filter((zone) => zone.status === 'Safe').length, icon: 'operations', tone: 'green' },
-    { label: 'Restricted Zones', value: SAFETY_ZONES.filter((zone) => zone.status === 'Restricted' || zone.status === 'Critical').length, icon: 'sites', tone: 'amber' },
-    { label: 'Active Safety Protocols', value: SAFETY_PROTOCOLS.length, icon: 'pulse' },
-  ];
   const columns = [
     { key: 'id', label: 'Personnel ID' },
     { key: 'name', label: 'Name' },
@@ -50,14 +43,12 @@ export default function SafetySection({
   ];
 
   return (
-    <div className="spice-section-page sandstorm-section">
-      <ProtocolHeading
-        eyebrow="SANDSTORM PROTOCOL / SAFETY"
-        title="Personnel & Zone Safety"
-        description="Monitor simulated field safety and maintain regional readiness."
-      />
-      <ProtocolStats items={summary} />
-
+    <section
+      className="sandstorm-module-section sandstorm-section"
+      id="sandstorm-safety"
+      ref={sectionRef}
+      aria-label="Personnel safety and regional zones"
+    >
       <div className="sandstorm-management-grid">
         <ProtocolPanel
           className="sandstorm-list-panel"
@@ -127,12 +118,6 @@ export default function SafetySection({
           eyebrow="SAFETY ZONE STATUS"
           title="Regional Safety Zones"
         >
-          {/* Integration boundary: replace this status overview with the live safety-zone map layer. */}
-          <div className="sandstorm-safety-map-placeholder" aria-label="Safety-zone map integration placeholder">
-            <span className="sandstorm-placeholder-mark" aria-hidden="true">＋</span>
-            <strong>SAFETY ZONE LAYER</strong>
-            <span>Geographical safety visualization reserved for integration</span>
-          </div>
           <div className="sandstorm-safety-zone-list">
             {SAFETY_ZONES.map((zone) => (
               <div className="sandstorm-safety-zone" key={zone.name}>
@@ -161,6 +146,6 @@ export default function SafetySection({
           </div>
         </ProtocolPanel>
       </div>
-    </div>
+    </section>
   );
 }

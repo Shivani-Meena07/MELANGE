@@ -3,30 +3,23 @@ import {
   ARCHIVE_REPORT_CATEGORIES,
   ARCHIVE_REPORTS,
   ARCHIVE_REPORT_CONFIG,
-  ARCHIVE_STATS,
-  ARCHIVE_WATER_TREND,
   EXTRACTION_TREND,
   INCIDENT_CATEGORIES,
   INCIDENT_CATEGORY_CHART,
   INCIDENT_CONFIG,
-  INCIDENT_SEVERITY_CHART,
   INCIDENT_TREND,
-  MACHINERY_FAILURE_TREND,
   MAINTENANCE_LOG_CONFIG,
   MAINTENANCE_LOGS,
   MAINTENANCE_TREND,
   OPERATION_HISTORY_CONFIG,
   OPERATION_HISTORY,
-  RESOLUTION_TREND,
 } from '../../data/duneArchivesDemo.js';
-import { BarChart, DonutChart, HorizontalBarChart, TrendChart } from '../spice-operations/SpiceCharts.jsx';
-import { DataTable } from '../spice-operations/SpiceTable.jsx';
+import { HorizontalBarChart, TrendChart } from '../spice-operations/SpiceCharts.jsx';
 import {
   ActionButton,
   FilterSelect,
   ModulePage,
   Panel,
-  QuickLinks,
   RecordsSection,
   StatusPill,
   exportCsv,
@@ -70,73 +63,55 @@ function ArchiveTimeline({ incidents, maintenance }) {
   );
 }
 
-function RecentArchiveRecords({ incidents, maintenance }) {
-  const records = [
-    ...incidents.slice(0, 4).map((record) => ({
-      id: record.id,
-      recordType: 'Incident',
-      title: record.title,
-      date: record.date.slice(0, 10),
-      status: record.status,
-    })),
-    ...maintenance.slice(0, 4).map((record) => ({
-      id: record.id,
-      recordType: 'Maintenance',
-      title: record.equipmentName,
-      date: record.date,
-      status: record.status,
-    })),
-  ].sort((left, right) => right.date.localeCompare(left.date)).slice(0, 6);
-  const columns = [
-    { key: 'id', label: 'Record ID' },
-    { key: 'recordType', label: 'Record Type' },
-    { key: 'title', label: 'Record' },
-    { key: 'date', label: 'Date' },
-    { key: 'status', label: 'Status', variant: 'status' },
-  ];
-  return (
-    <Panel eyebrow="ARCHIVE INDEX / SIMULATION" title="Recent Records">
-      <DataTable columns={columns} records={records} />
-    </Panel>
-  );
-}
-
 export function ArchiveOverview({ incidents, maintenance, onNavigateModule }) {
+  const activeIncidents = incidents.filter((record) => ['Open', 'Investigating'].includes(record.status));
+  const criticalOutstanding = activeIncidents.filter((record) => record.severity === 'Critical').length;
+  const severityDistribution = ['Critical', 'High', 'Moderate', 'Low'].map((severity) => ({
+    label: severity,
+    value: incidents.filter((record) => record.severity === severity).length,
+  }));
+  const maxSeverityCount = Math.max(1, ...severityDistribution.map((item) => item.value));
+  const stats = [
+    { label: 'Records Indexed', value: String(incidents.length + maintenance.length + OPERATION_HISTORY.length), icon: 'reports' },
+    { label: 'Incidents Requiring Action', value: String(activeIncidents.length), icon: 'warning', tone: activeIncidents.length ? 'red' : 'green' },
+    { label: 'Critical Outstanding', value: String(criticalOutstanding), icon: 'pulse', tone: criticalOutstanding ? 'red' : 'green' },
+    { label: 'Open Service Records', value: String(maintenance.filter((record) => record.status !== 'Complete').length), icon: 'machinery' },
+  ];
+
   return (
     <ModulePage
       eyebrow="DUNE ARCHIVES / SECURE RECORD"
       title="Archive Overview"
-      description="Historical incident, maintenance, and operational records for the Arrakis extraction system."
-      stats={ARCHIVE_STATS}
+      description="A current index of retained incident, maintenance and operational records."
+      stats={stats}
+      actions={
+        <div className="archive-overview-actions">
+          <ActionButton icon="machinery" variant="quiet" onClick={() => onNavigateModule(RELATED_ROUTES.harvester)}>
+            Harvester Control
+          </ActionButton>
+          <ActionButton icon="overview" variant="quiet" onClick={() => onNavigateModule(RELATED_ROUTES.command)}>
+            Imperial Command
+          </ActionButton>
+        </div>
+      }
     >
       <div className="archive-overview-grid">
         <ArchiveTimeline incidents={incidents} maintenance={maintenance} />
-        <Panel eyebrow="INCIDENTS BY SEVERITY" title="Severity Distribution">
-          <DonutChart data={INCIDENT_SEVERITY_CHART.map((item, index) => ({ ...item, tone: ['extracted', 'available', 'reserved', 'reserved'][index] }))} value={86} centerLabel="RESOLVED" label="Simulated incident distribution by severity" />
-        </Panel>
-        <Panel eyebrow="REGIONAL ARCHIVE" title="Incident Activity by Region">
-          <HorizontalBarChart data={[{ label: 'Northern Dunes', value: 86 }, { label: 'Eastern Basin', value: 68 }, { label: 'Central Basin', value: 55 }, { label: 'Southern Ridge', value: 43 }, { label: 'Western Expanse', value: 31 }]} label="Simulated incident counts by region" />
-        </Panel>
-        <Panel eyebrow="FLEET SERVICE / SIMULATION" title="Maintenance by Machinery Type">
-          <BarChart data={[{ label: 'HARV', value: 28 }, { label: 'CARRY', value: 16 }, { label: 'DRILL', value: 14 }, { label: 'PROC', value: 18 }, { label: 'SUPP', value: 8 }]} label="Simulated maintenance count by machinery type" />
-        </Panel>
-        <Panel eyebrow="RESOLUTION PERFORMANCE" title="Incident Resolution Rate">
-          <div className="archive-resolution">
-            <strong>85.7%</strong>
-            <span className="archive-resolution__track"><i /></span>
-            <small>108 of 126 records resolved · simulated archive totals</small>
+        <Panel eyebrow="INCIDENTS / CURRENT REGISTER" title="Records by Severity">
+          <div className="archive-severity-list" role="list" aria-label="Current incident count by severity">
+            {severityDistribution.map((item) => (
+              <div className="archive-severity-row" role="listitem" key={item.label}>
+                <span>{item.label}</span>
+                <span className="archive-severity-row__track" aria-hidden="true">
+                  <i style={{ width: `${(item.value / maxSeverityCount) * 100}%` }} />
+                </span>
+                <strong>{item.value}</strong>
+              </div>
+            ))}
           </div>
+          <p className="spice-table-note">Counts reflect the incident records currently shown in this local archive.</p>
         </Panel>
-        <RecentArchiveRecords incidents={incidents} maintenance={maintenance} />
       </div>
-      <QuickLinks
-        title="Related Command Systems"
-        links={[
-          { label: 'HARVESTER CONTROL', route: RELATED_ROUTES.harvester, icon: 'machinery' },
-          { label: 'IMPERIAL COMMAND', route: RELATED_ROUTES.command, icon: 'overview' },
-        ]}
-        onNavigate={onNavigateModule}
-      />
     </ModulePage>
   );
 }
@@ -228,13 +203,9 @@ export function OperationalHistory({ records }) {
 
 const ANALYTIC_PANELS = [
   { eyebrow: 'MONTHLY HISTORY', title: 'Incident Trends', type: 'trend', data: INCIDENT_TREND, label: 'Monthly simulated incident counts' },
-  { eyebrow: 'SEVERITY / SIMULATION', title: 'Incident Severity Distribution', type: 'bars', data: INCIDENT_SEVERITY_CHART, label: 'Simulated incidents by severity' },
   { eyebrow: 'CATEGORY / SIMULATION', title: 'Incident Categories', type: 'regions', data: INCIDENT_CATEGORY_CHART, label: 'Simulated incident frequency by category' },
   { eyebrow: 'FLEET SERVICE / MONTHLY', title: 'Maintenance Frequency', type: 'trend', data: MAINTENANCE_TREND, label: 'Simulated monthly maintenance frequency' },
-  { eyebrow: 'EQUIPMENT / MONTHLY', title: 'Machinery Failure Trends', type: 'trend', data: MACHINERY_FAILURE_TREND, label: 'Simulated monthly machinery failures' },
-  { eyebrow: 'RESPONSE / HOURS', title: 'Average Incident Resolution Time', type: 'trend', data: RESOLUTION_TREND, label: 'Simulated average incident resolution time in hours' },
   { eyebrow: 'OPERATIONS / YIELD INDEX', title: 'Monthly Extraction Performance', type: 'trend', data: EXTRACTION_TREND, label: 'Simulated monthly extraction performance' },
-  { eyebrow: 'WATER / CONSUMPTION INDEX', title: 'Water Consumption History', type: 'trend', data: ARCHIVE_WATER_TREND, label: 'Simulated monthly water consumption history' },
 ];
 
 export function ArchiveAnalytics() {
@@ -261,9 +232,7 @@ export function ArchiveAnalytics() {
             <Panel eyebrow={panel.eyebrow} title={panel.title} key={panel.title}>
               {panel.type === 'trend'
                 ? <TrendChart data={data} label={panel.label} />
-                : panel.type === 'bars'
-                  ? <BarChart data={data} label={panel.label} />
-                  : <HorizontalBarChart data={data} label={panel.label} />}
+                : <HorizontalBarChart data={data} label={panel.label} />}
             </Panel>
           );
         })}

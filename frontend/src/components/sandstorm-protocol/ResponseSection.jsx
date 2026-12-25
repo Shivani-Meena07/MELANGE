@@ -4,15 +4,12 @@ import {
   DetailRows,
   ProgressTrack,
   ProtocolBadge,
-  ProtocolHeading,
   ProtocolPanel,
-  ProtocolStats,
   ProtocolTable,
 } from './SandstormComponents.jsx';
 
-const RESPONSE_STAT_ICONS = ['operations', 'personnel', 'warning', 'pulse'];
-
 export default function ResponseSection({
+  sectionRef,
   plans,
   selectedPlanId,
   onSelectPlan,
@@ -24,12 +21,6 @@ export default function ResponseSection({
   onActivatePlan,
 }) {
   const selectedPlan = plans.find((plan) => plan.id === selectedPlanId) || plans[0];
-  const stats = [
-    { label: 'Active Response Plans', value: plans.filter((plan) => plan.status === 'Active').length, icon: RESPONSE_STAT_ICONS[0] },
-    { label: 'Teams Deployed', value: new Set(plans.filter((plan) => plan.status === 'Active').map((plan) => plan.team)).size, icon: RESPONSE_STAT_ICONS[1] },
-    { label: 'Operations Suspended', value: plans.filter((plan) => plan.status === 'Suspended').length, icon: RESPONSE_STAT_ICONS[2], tone: 'red' },
-    { label: 'Response Readiness', value: '82%', icon: RESPONSE_STAT_ICONS[3], tone: 'amber' },
-  ];
   const columns = [
     { key: 'id', label: 'Plan ID' },
     { key: 'name', label: 'Response Plan' },
@@ -45,25 +36,22 @@ export default function ResponseSection({
   ];
 
   return (
-    <div className="spice-section-page sandstorm-section">
-      <ProtocolHeading
-        eyebrow="SANDSTORM PROTOCOL / RESPONSE"
-        title="Emergency Response Command"
-        description="Coordinate simulated response plans, teams, and safety checklists."
-        actions={
-          <ActionButton icon="plus" variant="primary" onClick={onCreatePlan}>
-            Create Response Plan
-          </ActionButton>
-        }
-      />
-      <ProtocolStats items={stats} />
-
+    <section
+      className="sandstorm-module-section sandstorm-section"
+      id="sandstorm-response"
+      ref={sectionRef}
+      aria-label="Response plans"
+    >
       <div className="sandstorm-management-grid sandstorm-response-grid">
         <ProtocolPanel
           className="sandstorm-list-panel"
           eyebrow="LOCAL RESPONSE REGISTER"
           title="Response Plans"
-          action={<span className="sandstorm-panel-code">{plans.length} PLANS</span>}
+          action={
+            <ActionButton icon="plus" variant="secondary" onClick={onCreatePlan}>
+              New Plan
+            </ActionButton>
+          }
         >
           <ProtocolTable
             columns={columns}
@@ -162,6 +150,6 @@ export default function ResponseSection({
           )}
         </ProtocolPanel>
       </div>
-    </div>
+    </section>
   );
 }

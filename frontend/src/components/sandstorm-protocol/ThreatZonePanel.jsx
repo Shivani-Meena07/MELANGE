@@ -10,11 +10,6 @@ export default function ThreatZonePanel() {
       title="Threat Zones"
       action={<span className="sandstorm-panel-code">ZONE WATCH · 05</span>}
     >
-      <div className="sandstorm-map-placeholder" aria-label="Threat-zone map integration placeholder">
-        <span className="sandstorm-placeholder-mark" aria-hidden="true">＋</span>
-        <strong>REGIONAL THREAT OVERLAY</strong>
-        <span>Interactive geographic layer reserved for map integration</span>
-      </div>
       <div className="sandstorm-zone-list">
         {THREAT_ZONES.map((zone) => (
           <article className="sandstorm-zone-row" key={zone.region}>

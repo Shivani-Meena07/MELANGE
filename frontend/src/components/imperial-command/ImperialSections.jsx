@@ -7,7 +7,7 @@ import {
   SPICE_STOCK_ALERTS,
   SPICE_TREND,
 } from '../../data/imperialCommandDemo.js';
-import { DonutChart, TrendChart } from '../spice-operations/SpiceCharts.jsx';
+import { TrendChart } from '../spice-operations/SpiceCharts.jsx';
 import { ActionButton, ModulePage, Panel, StatusPill, exportCsv } from '../module-shared/ModuleSupport.jsx';
 
 const STOCK_EXPORT_FIELDS = [
@@ -37,23 +37,28 @@ export default function SpiceIntelligenceDashboard({ onNavigate }) {
       }
     >
       <div className="imperial-stock-overview">
-        <Panel eyebrow="RESERVE POSITION / SIMULATED" title="Spice Stock Movement">
-          <div className="imperial-stock-donut">
-            <DonutChart
-              data={SPICE_DISTRIBUTION}
-              value={72}
-              centerLabel="EXTRACTED"
-              label="Simulated spice stock: 72 percent extracted, 18 percent available, 10 percent reserved"
-            />
-            <div className="imperial-stock-movement">
-              <span>STOCK POSITION</span>
-              <strong>8.2M <small>tons total</small></strong>
-              <p>5.9M extracted · 1.5M available · 0.8M reserved</p>
-              <div className="imperial-stock-movement__track" aria-label="72 percent of total spice reserves extracted">
-                <i />
-              </div>
-              <small>Overall reserve movement · illustrative demo values</small>
+        <Panel eyebrow="RESERVE POSITION / SIMULATED" title="Spice Stock Distribution">
+          <div className="imperial-stock-distribution" role="img" aria-label="Simulated spice stock distribution">
+            <div className="imperial-stock-distribution__bar">
+              {SPICE_DISTRIBUTION.map((item) => (
+                <span
+                  className={`imperial-stock-distribution__segment imperial-stock-distribution__segment--${item.tone}`}
+                  key={item.label}
+                  style={{ width: `${item.value}%` }}
+                  title={`${item.label}: ${item.value}%`}
+                />
+              ))}
             </div>
+            <ul>
+              {SPICE_DISTRIBUTION.map((item) => (
+                <li key={item.label}>
+                  <span className={`imperial-stock-distribution__key imperial-stock-distribution__key--${item.tone}`} />
+                  <span>{item.label}</span>
+                  <strong>{item.value}%</strong>
+                </li>
+              ))}
+            </ul>
+            <p className="spice-table-note">Share of recorded reserves · simulated index.</p>
           </div>
         </Panel>
 
@@ -80,8 +85,8 @@ export default function SpiceIntelligenceDashboard({ onNavigate }) {
       <div className="imperial-stock-secondary">
         <Panel
           className="imperial-site-stock"
-          eyebrow="DISTRIBUTION / EXTRACTION SITES"
-          title="Available & Allocated Spice"
+          eyebrow="SITE DISTRIBUTION / SIMULATED"
+          title="Available & Allocated Stock"
         >
           <div className="imperial-site-stock__head" aria-hidden="true">
             <span>LOCATION</span><span>AVAILABLE</span><span>ALLOCATED</span>
@@ -105,24 +110,7 @@ export default function SpiceIntelligenceDashboard({ onNavigate }) {
         </Panel>
 
         <div className="imperial-stock-side">
-          <Panel eyebrow="SUPPLY / DEMAND" title="Allocation Outlook">
-            <div className="imperial-supply-outlook">
-              <div><span>Available to allocate</span><strong>1.5M tons</strong></div>
-              <div><span>Reserved for planned demand</span><strong>0.8M tons</strong></div>
-              <div><span>Current production</span><strong>5.9M tons / cycle</strong></div>
-              <div className="imperial-supply-outlook__balance"><span>Supply position</span><StatusPill value="Stable" /></div>
-            </div>
-            <div className="imperial-stock-actions">
-              <ActionButton icon="operations" variant="primary" onClick={() => onNavigate('extraction-planning')}>
-                Open Spice Operations
-              </ActionButton>
-              <ActionButton icon="water" variant="secondary" onClick={() => onNavigate('water-reserves')}>
-                Review Water Reserves
-              </ActionButton>
-            </div>
-          </Panel>
-
-          <Panel eyebrow="STOCK WATCH / LOCAL DEMO" title="Supply Alerts">
+          <Panel eyebrow="STOCK WATCH / LOCAL DEMO" title="Supply Alerts & Actions">
             <ul className="imperial-stock-alerts">
               {SPICE_STOCK_ALERTS.map((alert) => (
                 <li key={alert.id}>
@@ -132,6 +120,14 @@ export default function SpiceIntelligenceDashboard({ onNavigate }) {
                 </li>
               ))}
             </ul>
+            <div className="imperial-stock-actions">
+              <ActionButton icon="operations" variant="primary" onClick={() => onNavigate('extraction-planning')}>
+                Open Spice Operations
+              </ActionButton>
+              <ActionButton icon="water" variant="secondary" onClick={() => onNavigate('water-reserves')}>
+                Review Stillsuit Reserves
+              </ActionButton>
+            </div>
           </Panel>
         </div>
       </div>

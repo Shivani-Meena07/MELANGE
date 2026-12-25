@@ -30,6 +30,18 @@
   padding-bottom: 20px;
 }
 
+.sandstorm-dashboard > .sandstorm-module-section {
+  min-width: 0;
+  scroll-margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(184 127 67 / 24%);
+}
+
+.sandstorm-dashboard > .sandstorm-forecast {
+  padding-top: 0;
+  border-top: 0;
+}
+
 .sandstorm-dashboard-disclosure {
   min-width: 0;
   border: 1px solid rgb(184 127 67 / 31%);
@@ -134,7 +146,7 @@
 .sandstorm-panel-code {
   color: #b89a71;
   font-family: 'DM Mono', 'Courier New', monospace;
-  font-size: 0.47rem;
+  font-size: 0.58rem;
   letter-spacing: 0.1em;
   white-space: nowrap;
 }
@@ -587,7 +599,7 @@
   display: block;
   margin: 10px 0 0;
   color: #9e8868;
-  font-size: 0.47rem;
+  font-size: 0.58rem;
   line-height: 1.6;
 }
 
@@ -644,7 +656,7 @@
   color: #d6b47f;
   background: rgb(41 27 17 / 70%);
   cursor: pointer;
-  font-size: 0.47rem;
+  font-size: 0.58rem;
 }
 
 .sandstorm-row-actions button:hover:not(:disabled) {

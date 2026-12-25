@@ -2217,6 +2217,7 @@
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
 
   .spice-extraction-module .spice-stat-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -2473,4 +2474,63 @@
       grid-row: 1 / span 2;
     }
   }
-}
+
+  .spice-operations .spice-section-heading p {
+    font-size: 0.72rem;
+  }
+
+  .spice-operations .spice-demo-badge,
+  .spice-operations .spice-inline-value,
+  .spice-operations .spice-record-count,
+  .spice-operations .spice-chart-unit,
+  .spice-operations .spice-panel__header > span {
+    font-size: 0.62rem;
+  }
+
+  .spice-operations .spice-stat-card__body > span {
+    font-size: 0.68rem;
+  }
+
+  .spice-operations .spice-stat-card__body > small {
+    font-size: 0.58rem;
+  }
+
+  .spice-operations .spice-button {
+    font-size: 0.66rem;
+  }
+
+  .spice-operations .spice-status {
+    font-size: 0.57rem;
+  }
+
+  .spice-operations .spice-search input,
+  .spice-operations .spice-filter-select select,
+  .spice-operations .spice-form-field input,
+  .spice-operations .spice-form-field select,
+  .spice-operations .spice-form-field textarea {
+    font-size: 0.68rem;
+  }
+
+  .spice-operations .spice-data-table {
+    font-size: 0.64rem;
+  }
+
+  .spice-operations .spice-data-table th {
+    font-size: 0.57rem;
+  }
+
+  .spice-operations .spice-table-note,
+  .spice-operations .spice-empty-note {
+    font-size: 0.62rem;
+  }
+
+  .spice-operations .spice-detail-list dt,
+  .spice-operations .spice-detail-list dd {
+    font-size: 0.64rem;
+  }
+
+  @media (max-width: 460px) {
+    .spice-operations .spice-button {
+      font-size: 0.61rem;
+    }
+  }

@@ -1,24 +1,35 @@
-import React from 'react';
-import { EQUIPMENT_CONFIG, UTILIZATION_TREND } from '../../data/harvesterControlDemo.js';
+import React, { useMemo, useState } from 'react';
+import { EQUIPMENT_CONFIG, EQUIPMENT_TYPES, UTILIZATION_TREND } from '../../data/harvesterControlDemo.js';
 import { TrendChart } from '../spice-operations/SpiceCharts.jsx';
-import { ActionButton, Panel, RecordsSection, StatusPill } from '../module-shared/ModuleSupport.jsx';
+import { DataTable, DetailList, FilterSelect, SearchField } from '../spice-operations/SpiceTable.jsx';
+import { ActionButton, ModulePage, Panel, StatusPill } from '../module-shared/ModuleSupport.jsx';
 
 function getFleetStats(equipment, maintenance) {
-  const operational = equipment.filter((item) => item.status === 'Operational');
-  const due = maintenance.filter((item) => item.status !== 'Complete');
-  const averageUtilization = operational.length
-    ? Math.round(operational.reduce((total, item) => total + Number(item.utilization || 0), 0) / operational.length)
-    : 0;
-
   return [
-    { label: 'Machinery in Register', value: String(equipment.length), icon: 'machinery' },
-    { label: 'Operational', value: String(operational.length), icon: 'operations', tone: 'green' },
+    { label: 'Fleet Units', value: String(equipment.length), icon: 'machinery' },
+    { label: 'Operational', value: String(equipment.filter((item) => item.status === 'Operational').length), icon: 'operations', tone: 'green' },
     { label: 'Under Maintenance', value: String(equipment.filter((item) => item.status === 'Under Maintenance').length), icon: 'schedule', tone: 'red' },
-    { label: 'Inactive', value: String(equipment.filter((item) => item.status === 'Inactive').length), icon: 'warning' },
-    { label: 'Mean Active Utilization', value: `${averageUtilization}%`, icon: 'chart' },
-    { label: 'Upcoming Service', value: String(due.length), icon: 'clock', tone: due.some((item) => item.status === 'Overdue') ? 'red' : undefined },
+    { label: 'Service Due', value: String(maintenance.filter((item) => item.status !== 'Complete').length), icon: 'clock', tone: maintenance.some((item) => item.status === 'Overdue') ? 'red' : undefined },
   ];
 }
+
+function UtilizationCell({ value }) {
+  return (
+    <span className="harvester-utilization-cell">
+      <i><span style={{ width: `${Math.min(100, Math.max(0, Number(value) || 0))}%` }} /></i>
+      <strong>{value}%</strong>
+    </span>
+  );
+}
+
+const EQUIPMENT_COLUMNS = [
+  { key: 'id', label: 'Unit ID' },
+  { key: 'name', label: 'Equipment' },
+  { key: 'type', label: 'Type' },
+  { key: 'site', label: 'Assigned Site' },
+  { key: 'status', label: 'Status', variant: 'status' },
+  { key: 'utilization', label: 'Utilization', render: (record) => <UtilizationCell value={record.utilization} /> },
+];
 
 function formatScheduledDate(value) {
   const date = new Date(`${value}T00:00:00`);
@@ -70,21 +81,96 @@ export default function HarvesterDashboard({
   onScheduleMaintenance,
   onEditMaintenance,
 }) {
+  const [query, setQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [selectedId, setSelectedId] = useState(equipment[0]?.id || null);
+  const [sort, setSort] = useState({ key: 'name', direction: 'asc' });
+
+  const filteredEquipment = useMemo(() => {
+    const text = query.trim().toLowerCase();
+    const filtered = equipment.filter((item) => (
+      (!text || `${item.id} ${item.name} ${item.type} ${item.site} ${item.condition}`.toLowerCase().includes(text))
+      && (!typeFilter || item.type === typeFilter)
+      && (!statusFilter || item.status === statusFilter)
+    ));
+    if (!sort.key) return filtered;
+    return [...filtered].sort((left, right) => {
+      const comparison = String(left[sort.key] ?? '').localeCompare(
+        String(right[sort.key] ?? ''),
+        undefined,
+        { numeric: true, sensitivity: 'base' },
+      );
+      return sort.direction === 'asc' ? comparison : -comparison;
+    });
+  }, [equipment, query, sort, statusFilter, typeFilter]);
+  const selectedEquipment = filteredEquipment.find((item) => item.id === selectedId) || filteredEquipment[0];
+  const toggleSort = (key) => setSort((current) => ({
+    key,
+    direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc',
+  }));
+
   return (
-    <RecordsSection
-      title="Machinery Allocation Dashboard"
+    <ModulePage
       eyebrow="HARVESTER CONTROL / FLEET READINESS"
-      description="Review the active machinery register, equipment utilization, site assignments, and upcoming service windows."
-      records={equipment}
-      config={EQUIPMENT_CONFIG}
+      title="Equipment Inventory"
+      description="Track fleet condition, deployment and upcoming service requirements."
       stats={getFleetStats(equipment, maintenance)}
-      addLabel="Add Equipment"
-      onAdd={onAddEquipment}
-      onEdit={onEditEquipment}
-      onAssign={onAssignEquipment}
-      onUpdateStatus={onUpdateEquipmentStatus}
-      note="Fleet records and controls are simulated locally. Historical maintenance records are maintained in DUNE ARCHIVES."
+      actions={<ActionButton icon="plus" variant="primary" onClick={onAddEquipment}>Add Equipment</ActionButton>}
     >
+      <Panel
+        className="harvester-equipment-register"
+        eyebrow="FLEET REGISTER / LOCAL DEMO"
+        title="Registered Machinery"
+        action={<span className="spice-record-count">{filteredEquipment.length} OF {equipment.length} UNITS</span>}
+      >
+        <div className="spice-toolbar harvester-equipment-toolbar">
+          <SearchField value={query} onChange={setQuery} placeholder="Search ID, equipment or site" />
+          <FilterSelect label="All machinery types" value={typeFilter} options={EQUIPMENT_TYPES} onChange={setTypeFilter} />
+          <FilterSelect label="All statuses" value={statusFilter} options={EQUIPMENT_CONFIG.statusOptions} onChange={setStatusFilter} />
+        </div>
+        <div className="harvester-equipment-workspace">
+          <DataTable
+            columns={EQUIPMENT_COLUMNS}
+            records={filteredEquipment}
+            selectedId={selectedEquipment?.id}
+            onSelect={(record) => setSelectedId(record.id)}
+            onView={(record) => setSelectedId(record.id)}
+            sortKey={sort.key}
+            sortDirection={sort.direction}
+            onSort={toggleSort}
+            emptyMessage="No equipment matches the current search and filters."
+          />
+          <aside className="harvester-equipment-detail" aria-label="Selected equipment details">
+            <Panel
+              eyebrow={selectedEquipment ? `UNIT · ${selectedEquipment.id}` : 'UNIT DETAILS'}
+              title={selectedEquipment?.name || 'Select equipment'}
+              action={selectedEquipment && <StatusPill value={selectedEquipment.status} />}
+            >
+              {selectedEquipment ? (
+                <>
+                  <DetailList record={selectedEquipment} fields={EQUIPMENT_CONFIG.detailFields} />
+                  <label className="spice-form-field module-status-control">
+                    <span>Operational status</span>
+                    <select
+                      value={selectedEquipment.status}
+                      onChange={(event) => onUpdateEquipmentStatus(selectedEquipment, event.target.value)}
+                    >
+                      {EQUIPMENT_CONFIG.statusOptions.map((status) => <option value={status} key={status}>{status}</option>)}
+                    </select>
+                  </label>
+                  <div className="harvester-equipment-actions">
+                    <ActionButton icon="assign" variant="secondary" onClick={() => onAssignEquipment(selectedEquipment)}>Assign Site</ActionButton>
+                    <ActionButton icon="edit" variant="quiet" onClick={() => onEditEquipment(selectedEquipment)}>Edit Unit</ActionButton>
+                  </div>
+                </>
+              ) : <p className="spice-empty-note">No equipment matches the selected filters.</p>}
+            </Panel>
+          </aside>
+        </div>
+        <p className="spice-table-note">Fleet changes are local demo data. Historical service records are maintained in DUNE ARCHIVES.</p>
+      </Panel>
+
       <div className="harvester-dashboard-grid">
         <Panel eyebrow="UTILIZATION / MONTHLY" title="Fleet Utilization Trend">
           <TrendChart data={UTILIZATION_TREND} label="Simulated machinery utilization across the last six months" />
@@ -96,6 +182,6 @@ export default function HarvesterDashboard({
           onEdit={onEditMaintenance}
         />
       </div>
-    </RecordsSection>
+    </ModulePage>
   );
 }

@@ -37,8 +37,8 @@ const MODULES = [
   },
   {
     id: 'water-reserves',
-    label: 'Water Resource Management',
-    displayLabel: 'WATER RESERVES',
+    label: 'Stillsuit Reserves',
+    displayLabel: 'STILLSUIT RESERVES',
     screen: 5,
   },
   {
@@ -127,7 +127,7 @@ export default function ControlRoom({ reducedMotion: parentReducedMotion }) {
 
   if (selectedModule?.id === 'water-reserves') {
     return (
-      <Suspense fallback={<div className="module-chunk-loading" role="status">OPENING WATER RESERVES...</div>}>
+      <Suspense fallback={<div className="module-chunk-loading" role="status">OPENING STILLSUIT RESERVES...</div>}>
         <WaterReserves onBack={returnToCommand} />
       </Suspense>
     );

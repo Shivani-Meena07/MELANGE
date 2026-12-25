@@ -1,14 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   WATER_ALLOCATION_CONFIG,
   WATER_MONTHLY_TREND,
   WATER_RESERVE_FIELDS,
   WATER_RESERVE_INITIAL,
   WATER_SITE_ALLOCATIONS,
-  WATER_SITE_CONSUMPTION,
   WATER_STORAGE_TANKS,
 } from '../../data/waterReservesDemo.js';
-import { BarChart, DonutChart, HorizontalBarChart, TrendChart } from '../spice-operations/SpiceCharts.jsx';
+import { DonutChart, TrendChart } from '../spice-operations/SpiceCharts.jsx';
 import { DataTable, DetailList, FilterSelect, SearchField } from '../spice-operations/SpiceTable.jsx';
 import { ActionButton, ModulePage, Panel, StatusPill } from '../module-shared/ModuleSupport.jsx';
 import { RecordFormDialog } from '../module-shared/ModuleSupport.jsx';
@@ -25,7 +24,7 @@ function nextAllocationId(records) {
   return `WAL-${String(max + 1).padStart(3, '0')}`;
 }
 
-function ReserveStatus({ water }) {
+function ReserveStatus({ water, onThresholdChange }) {
   const availableShare = Math.round((water.available / Math.max(1, water.total)) * 100);
   const reservedShare = Math.max(0, 100 - availableShare);
   return (
@@ -41,10 +40,18 @@ function ReserveStatus({ water }) {
       />
       <div className="water-reserves-status__facts">
         <div><span>Reserve capacity</span><strong>{water.total.toLocaleString()} L</strong></div>
-        <div><span>Available for allocation</span><strong>{water.available.toLocaleString()} L</strong></div>
         <div><span>Reserved for sites</span><strong>{water.reserved.toLocaleString()} L</strong></div>
         <div><span>Supply at current daily use</span><strong>{(water.available / Math.max(1, water.dailyRate)).toFixed(1)} days</strong></div>
-        <p>Illustrative reserve ledger · local demo data</p>
+        <label className="water-threshold-control">
+          <span>Low reserve alert threshold</span>
+          <input
+            type="number"
+            min="0"
+            value={water.warningThreshold}
+            onChange={(event) => onThresholdChange(Number(event.target.value))}
+          />
+          <small>litres · local display preference</small>
+        </label>
       </div>
     </div>
   );
@@ -151,15 +158,19 @@ export default function WaterReserves({ onBack }) {
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState('');
 
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = window.setTimeout(() => setNotice(''), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   const notify = (message) => {
     setNotice(message);
-    window.setTimeout(() => setNotice(''), 4000);
   };
   const stats = [
-    { label: 'Total Water Reserves', value: `${water.total.toLocaleString()} L`, icon: 'water' },
     { label: 'Available Water', value: `${water.available.toLocaleString()} L`, icon: 'resources', tone: water.available < water.warningThreshold ? 'red' : 'green' },
     { label: 'Water Consumed Today', value: `${water.consumedToday.toLocaleString()} L`, icon: 'pulse' },
-    { label: 'Reserved / Allocated', value: `${water.reserved.toLocaleString()} L`, icon: 'schedule' },
+    { label: 'Active Site Allocations', value: String(allocations.filter((record) => record.status === 'Active').length), icon: 'sites' },
   ];
 
   const openReserveForm = () => setModal({
@@ -221,7 +232,7 @@ export default function WaterReserves({ onBack }) {
   return (
     <SpiceOperationsLayout
       className="water-reserves"
-      moduleName="WATER RESERVES"
+      moduleName="STILLSUIT RESERVES"
       moduleSubtitle="Water Resource Management"
       brandCaption="RESOURCE INTELLIGENCE"
       onBack={onBack}
@@ -229,8 +240,8 @@ export default function WaterReserves({ onBack }) {
       showSidebar={false}
     >
       <ModulePage
-        eyebrow="WATER RESERVES / RESOURCE MANAGEMENT"
-        title="Water Supply & Distribution"
+        eyebrow="STILLSUIT RESERVES / RESOURCE MANAGEMENT"
+        title="Stillsuit Reserve Network"
         description="Monitor the illustrative water reserve, storage capacity, consumption, and site allocations across Arrakis."
         stats={stats}
         actions={
@@ -244,49 +255,30 @@ export default function WaterReserves({ onBack }) {
 
         <div className="water-reserves-primary">
           <Panel eyebrow="TOTAL / AVAILABLE / RESERVED" title="Reserve Position">
-            <ReserveStatus water={water} />
+            <ReserveStatus water={water} onThresholdChange={setThreshold} />
           </Panel>
           <Panel eyebrow="STORAGE NETWORK / SIMULATION" title="Reservoir Levels">
             <StorageLevels />
           </Panel>
         </div>
 
-        <div className="water-reserves-analytics">
+        <div className="water-reserves-secondary">
           <Panel eyebrow="CONSUMPTION HISTORY / INDEX" title="Monthly Water Use">
             <TrendChart data={WATER_MONTHLY_TREND} label="Simulated monthly water consumption trend index" />
             <p className="spice-table-note">Historical trend is an illustrative index, not connected to a live utility service.</p>
           </Panel>
-          <Panel eyebrow="SITE CONSUMPTION / INDEX" title="Usage by Extraction Region">
-            <HorizontalBarChart data={WATER_SITE_CONSUMPTION} label="Simulated water consumption index by extraction region" />
-            <p className="spice-table-note">Daily measured use: {water.consumedToday.toLocaleString()} L · planned rate: {water.dailyRate.toLocaleString()} L/day.</p>
-          </Panel>
-          <Panel eyebrow="CONSUMPTION COMPARISON / DEMO" title="Daily Water Draw">
-            <BarChart
-              data={[
-                { label: 'USED', value: Math.min(100, Math.round((water.consumedToday / Math.max(1, water.dailyRate)) * 100)) },
-                { label: 'PLAN', value: 100 },
-              ]}
-              label="Simulated daily water use compared to planned consumption"
-            />
-            <label className="water-threshold-control">
-              <span>Low reserve alert threshold</span>
-              <input type="number" min="0" value={water.warningThreshold} onChange={(event) => setThreshold(Number(event.target.value))} />
-              <small>litres · local display preference</small>
-            </label>
-          </Panel>
+          <WaterAllocationsPanel
+            records={allocations}
+            onAdd={() => openAllocationForm()}
+            onEdit={openAllocationForm}
+            onUpdateStatus={updateAllocationStatus}
+          />
         </div>
-
-        <WaterAllocationsPanel
-          records={allocations}
-          onAdd={() => openAllocationForm()}
-          onEdit={openAllocationForm}
-          onUpdateStatus={updateAllocationStatus}
-        />
       </ModulePage>
       {modal && (
         <RecordFormDialog
           key={`${modal.type}-${modal.record?.id || 'new'}`}
-          title={modal.type === 'reserves' ? 'Update Water Reserves' : `${modal.record ? 'Edit' : 'Add'} Water Allocation`}
+          title={modal.type === 'reserves' ? 'Update Stillsuit Reserves' : `${modal.record ? 'Edit' : 'Add'} Water Allocation`}
           fields={modal.fields}
           initialValues={modal.initialValues}
           onClose={() => setModal(null)}

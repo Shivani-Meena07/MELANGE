@@ -261,6 +261,83 @@
   line-height: 1.45;
 }
 
+.imperial-stock-distribution {
+  display: grid;
+  gap: 12px;
+  padding: 8px 0 0;
+}
+
+.imperial-stock-distribution__bar {
+  display: flex;
+  min-height: 22px;
+  overflow: hidden;
+  border: 1px solid rgb(217 154 69 / 25%);
+  background: rgb(217 154 69 / 10%);
+}
+
+.imperial-stock-distribution__segment {
+  min-width: 2px;
+  border-right: 1px solid rgb(23 17 11 / 65%);
+  box-shadow: inset 0 0 12px rgb(255 214 144 / 8%);
+}
+
+.imperial-stock-distribution__segment:last-child {
+  border-right: 0;
+}
+
+.imperial-stock-distribution__segment--extracted {
+  background: #a65e27;
+}
+
+.imperial-stock-distribution__segment--available,
+.imperial-stock-distribution__key--available {
+  background: #d99a45;
+}
+
+.imperial-stock-distribution__segment--reserved,
+.imperial-stock-distribution__key--reserved {
+  background: #68462a;
+}
+
+.imperial-stock-distribution__key--extracted {
+  background: #a65e27;
+}
+
+.imperial-stock-distribution ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.imperial-stock-distribution li {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  color: #c4b398;
+  font-size: 0.66rem;
+}
+
+.imperial-stock-distribution li strong {
+  color: #ead4b2;
+  font-weight: 500;
+}
+
+.imperial-stock-distribution__key {
+  width: 8px;
+  height: 8px;
+}
+
+.imperial-stock-alerts li strong {
+  font-size: 0.64rem;
+}
+
+.imperial-stock-alerts li > div > span {
+  font-size: 0.59rem;
+}
+
 @media (max-width: 1120px) {
   .imperial-command .imperial-stock-overview,
   .imperial-command .imperial-stock-secondary {

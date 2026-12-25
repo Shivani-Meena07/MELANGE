@@ -4,6 +4,25 @@
   gap: 9px;
 }
 
+.harvester-equipment-workspace {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.75fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.harvester-equipment-detail .spice-panel {
+  height: 100%;
+}
+
+.harvester-equipment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 12px;
+}
+
 .harvester-maintenance-list {
   display: grid;
   gap: 0;
@@ -57,6 +76,10 @@
 
 @media (max-width: 1120px) {
   .harvester-control .harvester-dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .harvester-equipment-workspace {
     grid-template-columns: minmax(0, 1fr);
   }
 }

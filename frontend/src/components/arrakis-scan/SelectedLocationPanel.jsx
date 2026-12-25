@@ -13,11 +13,6 @@ function DataRow({ label, children, className = '' }) {
 export default function SelectedLocationPanel({ location, onProceed }) {
   return (
     <aside className="arrakis-location-panel" aria-labelledby="location-title">
-      <div className="arrakis-location-panel__image" aria-hidden="true">
-        <img src="/images/arrakis-background.png" alt="" />
-        <span>FIELD VISUAL / DEMO</span>
-      </div>
-
       <div className="arrakis-location-panel__identity">
         <ArrakisGlyph
           className="arrakis-location-panel__crystal"

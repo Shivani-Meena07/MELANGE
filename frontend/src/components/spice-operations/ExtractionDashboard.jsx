@@ -110,19 +110,17 @@ export default function ExtractionDashboard({
   }, [query, sites, statusFilter]);
   const selectedSite = filteredSites.find((site) => site.id === selectedId) || filteredSites[0];
   const stats = [
-    { label: 'Total Extraction Sites', value: '18', icon: 'sites' },
-    { label: 'Active Operations', value: '6', icon: 'operations', tone: 'green' },
-    { label: 'Completed Operations', value: '42', icon: 'check' },
+    { label: 'Sites in Register', value: String(sites.length), icon: 'sites' },
+    { label: 'Active Sites', value: String(sites.filter((site) => site.status === 'Active').length), icon: 'operations', tone: 'green' },
     { label: 'Current Production', value: '5.9M t/day', icon: 'resources' },
-    { label: 'Expected Yield', value: '6.4M t/day', icon: 'chart' },
     { label: 'Production Efficiency', value: '87%', icon: 'pulse' },
   ];
 
   return (
     <ModulePage
       eyebrow="SPICE OPERATIONS / EXTRACTION PLANNING"
-      title="Extraction Command"
-      description="Coordinate active spice production, extraction windows, site output, and deployed field machinery."
+      title="Production & Extraction Status"
+      description="Review site output, upcoming operating windows and current field readiness."
       stats={stats}
       actions={<ActionButton icon="plus" variant="primary" onClick={() => onSchedule()}>Schedule Extraction</ActionButton>}
     >
@@ -161,33 +159,35 @@ export default function ExtractionDashboard({
               onChange={setStatusFilter}
             />
           </div>
-          <DataTable
-            columns={SITE_COLUMNS}
-            records={filteredSites}
-            selectedId={selectedSite?.id}
-            onSelect={(site) => setSelectedId(site.id)}
-            onView={(site) => setSelectedId(site.id)}
-            onEdit={onEditSite}
-            emptyMessage="No extraction sites match the selected filters."
-          />
-          {selectedSite && (
-            <div className="spice-extraction-site-detail">
-              <div>
-                <span>SELECTED SITE · {selectedSite.id}</span>
-                <strong>{selectedSite.name}</strong>
-              </div>
-              <DetailList
-                record={selectedSite}
-                fields={SITE_CONFIG.detailFields.filter((field) => field.key !== 'status')}
-              />
-              <label>
-                <span>Operation status</span>
-                <select value={selectedSite.status} onChange={(event) => onUpdateSiteStatus(selectedSite, event.target.value)}>
-                  {['Active', 'Planned', 'Restricted'].map((status) => <option key={status}>{status}</option>)}
-                </select>
-              </label>
-            </div>
-          )}
+          <div className="spice-extraction-site-workspace">
+            <DataTable
+              columns={SITE_COLUMNS}
+              records={filteredSites}
+              selectedId={selectedSite?.id}
+              onSelect={(site) => setSelectedId(site.id)}
+              onView={(site) => setSelectedId(site.id)}
+              onEdit={onEditSite}
+              emptyMessage="No extraction sites match the selected filters."
+            />
+            {selectedSite && (
+              <aside className="spice-extraction-site-detail" aria-label={`Selected site ${selectedSite.id}`}>
+                <div>
+                  <span>SELECTED SITE · {selectedSite.id}</span>
+                  <strong>{selectedSite.name}</strong>
+                </div>
+                <DetailList
+                  record={selectedSite}
+                  fields={SITE_CONFIG.detailFields.filter((field) => field.key !== 'status')}
+                />
+                <label>
+                  <span>Operation status</span>
+                  <select value={selectedSite.status} onChange={(event) => onUpdateSiteStatus(selectedSite, event.target.value)}>
+                    {['Active', 'Planned', 'Restricted'].map((status) => <option key={status}>{status}</option>)}
+                  </select>
+                </label>
+              </aside>
+            )}
+          </div>
         </Panel>
 
         <div className="spice-extraction-sidebar">
