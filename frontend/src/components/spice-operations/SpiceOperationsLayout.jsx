@@ -2,7 +2,13 @@ import React from 'react';
 import { SPICE_SECTIONS } from '../../data/spiceOperationsDemo.js';
 import SpiceIcon from './SpiceIcon.jsx';
 
-function SpiceHeader({ sectionTitle, onBack }) {
+function SpiceHeader({
+  sectionTitle,
+  moduleName = 'SPICE OPERATIONS',
+  moduleSubtitle,
+  brandCaption = 'SPICE EXTRACTION COMMAND',
+  onBack,
+}) {
   return (
     <header className="spice-header">
       <div className="spice-header__brand">
@@ -10,7 +16,7 @@ function SpiceHeader({ sectionTitle, onBack }) {
         <div>
           <span className="spice-header__wordmark">MELANGE</span>
           <span className="spice-header__brand-caption">
-            SPICE EXTRACTION COMMAND
+            {brandCaption}
           </span>
         </div>
       </div>
@@ -18,8 +24,8 @@ function SpiceHeader({ sectionTitle, onBack }) {
       <div className="spice-header__title">
         <span className="spice-header__separator" aria-hidden="true" />
         <div>
-          <h1>SPICE OPERATIONS</h1>
-          <p>{sectionTitle}</p>
+          <h1>{moduleName}</h1>
+          <p>{moduleSubtitle || sectionTitle}</p>
         </div>
       </div>
 
@@ -48,12 +54,19 @@ function SpiceHeader({ sectionTitle, onBack }) {
   );
 }
 
-function SpiceSidebar({ activeSection, onSectionChange }) {
+function SpiceSidebar({
+  activeSection,
+  onSectionChange,
+  sections = SPICE_SECTIONS,
+  moduleName = 'Spice Operations',
+  sidebarHeading = 'OPERATIONS',
+  footerLabel = 'SECURE COMMAND LINK',
+}) {
   return (
-    <nav className="spice-sidebar" aria-label="Spice Operations sections">
-      <span className="spice-sidebar__heading">OPERATIONS</span>
+    <nav className="spice-sidebar" aria-label={`${moduleName} sections`}>
+      <span className="spice-sidebar__heading">{sidebarHeading}</span>
       <div className="spice-sidebar__items">
-        {SPICE_SECTIONS.map((section, index) => (
+        {sections.map((section, index) => (
           <button
             className={`spice-nav-item${activeSection === section.id ? ' spice-nav-item--active' : ''}`}
             key={section.id}
@@ -63,13 +76,13 @@ function SpiceSidebar({ activeSection, onSectionChange }) {
           >
             <SpiceIcon name={section.icon} size={19} />
             <span>{section.label}</span>
-            <small>0{index + 1}</small>
+            <small>{String(index + 1).padStart(2, '0')}</small>
           </button>
         ))}
       </div>
       <div className="spice-sidebar__footer">
         <span className="spice-sidebar__signal" aria-hidden="true" />
-        <span>SECURE COMMAND LINK</span>
+        <span>{footerLabel}</span>
       </div>
     </nav>
   );
@@ -81,17 +94,34 @@ export default function SpiceOperationsLayout({
   onSectionChange,
   onBack,
   notice,
+  moduleName,
+  moduleSubtitle,
+  brandCaption,
+  sections = SPICE_SECTIONS,
+  sidebarHeading,
+  footerLabel,
+  className,
   children,
 }) {
   return (
-    <main className="spice-operations">
+    <main className={['spice-operations', className].filter(Boolean).join(' ')}>
       <div className="spice-operations__frame" aria-hidden="true" />
       <div className="spice-operations__shell">
-        <SpiceHeader sectionTitle={sectionTitle} onBack={onBack} />
+        <SpiceHeader
+          sectionTitle={sectionTitle}
+          moduleName={moduleName}
+          moduleSubtitle={moduleSubtitle}
+          brandCaption={brandCaption}
+          onBack={onBack}
+        />
         <div className="spice-operations__body">
           <SpiceSidebar
             activeSection={activeSection}
             onSectionChange={onSectionChange}
+            sections={sections}
+            moduleName={moduleName}
+            sidebarHeading={sidebarHeading}
+            footerLabel={footerLabel}
           />
           <div className="spice-content" key={activeSection}>
             {children}

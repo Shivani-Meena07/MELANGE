@@ -1019,7 +1019,13 @@
 .spice-status--on-duty,
 .spice-status--assigned,
 .spice-status--complete,
-.spice-status--excellent {
+.spice-status--excellent,
+.spice-status--operational,
+.spice-status--resolved,
+.spice-status--closed,
+.spice-status--generated,
+.spice-status--ready,
+.spice-status--online {
   border-color: rgb(116 161 91 / 35%);
   color: #b2c394;
   background: rgb(71 100 56 / 19%);
@@ -1030,7 +1036,13 @@
 .spice-status--on-duty::before,
 .spice-status--assigned::before,
 .spice-status--complete::before,
-.spice-status--excellent::before {
+.spice-status--excellent::before,
+.spice-status--operational::before,
+.spice-status--resolved::before,
+.spice-status--closed::before,
+.spice-status--generated::before,
+.spice-status--ready::before,
+.spice-status--online::before {
   background: #84a868;
 }
 
@@ -1038,7 +1050,15 @@
 .spice-status--review,
 .spice-status--standby,
 .spice-status--available,
-.spice-status--good {
+.spice-status--good,
+.spice-status--pending,
+.spice-status--scheduled,
+.spice-status--in-progress,
+.spice-status--investigating,
+.spice-status--acknowledged,
+.spice-status--partial,
+.spice-status--warning,
+.spice-status--reviewed {
   border-color: rgb(205 147 67 / 35%);
   color: #e0bd80;
   background: rgb(111 72 31 / 18%);
@@ -1048,7 +1068,15 @@
 .spice-status--review::before,
 .spice-status--standby::before,
 .spice-status--available::before,
-.spice-status--good::before {
+.spice-status--good::before,
+.spice-status--pending::before,
+.spice-status--scheduled::before,
+.spice-status--in-progress::before,
+.spice-status--investigating::before,
+.spice-status--acknowledged::before,
+.spice-status--partial::before,
+.spice-status--warning::before,
+.spice-status--reviewed::before {
   background: #d9a34f;
 }
 
@@ -1057,7 +1085,12 @@
 .spice-status--critical,
 .spice-status--under-maintenance,
 .spice-status--service-due,
-.spice-status--off-duty {
+.spice-status--off-duty,
+.spice-status--inactive,
+.spice-status--unavailable,
+.spice-status--overdue,
+.spice-status--emergency,
+.spice-status--open {
   border-color: rgb(187 75 50 / 36%);
   color: #df9a7c;
   background: rgb(114 45 30 / 18%);
@@ -1068,7 +1101,12 @@
 .spice-status--critical::before,
 .spice-status--under-maintenance::before,
 .spice-status--service-due::before,
-.spice-status--off-duty::before {
+.spice-status--off-duty::before,
+.spice-status--inactive::before,
+.spice-status--unavailable::before,
+.spice-status--overdue::before,
+.spice-status--emergency::before,
+.spice-status--open::before {
   background: #cb6145;
 }
 
@@ -1216,6 +1254,30 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+.spice-table-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+.spice-table-sort:hover,
+.spice-table-sort:focus-visible {
+  color: #f1d5ac;
+}
+
+.spice-table-sort:focus-visible {
+  outline: 1px solid var(--spice-gold);
+  outline-offset: 3px;
 }
 
 .spice-data-table td {
@@ -1698,6 +1760,20 @@
   background: rgb(33 21 13 / 97%);
   box-shadow: 0 9px 28px rgb(0 0 0 / 35%);
   font-size: 0.55rem;
+}
+
+.module-chunk-loading {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100svh;
+  place-items: center;
+  color: #d7b778;
+  background:
+    radial-gradient(ellipse at 73% -5%, rgb(166 94 39 / 18%), transparent 42%),
+    linear-gradient(142deg, #1a100a 0%, #100a07 51%, #1c1009 100%);
+  font-family: 'DM Mono', 'Courier New', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
 }
 
 .visually-hidden {

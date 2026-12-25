@@ -1,0 +1,432 @@
+.imperial-command .imperial-overview__primary,
+.imperial-command .imperial-overview__secondary,
+.imperial-command .imperial-resource-grid,
+.imperial-command .imperial-environment-grid,
+.imperial-command .imperial-report-charts {
+  display: grid;
+  gap: 9px;
+}
+
+.imperial-command .imperial-overview__primary {
+  grid-template-columns: minmax(0, 1.7fr) minmax(260px, 0.85fr);
+}
+
+.imperial-command .imperial-overview__secondary {
+  grid-template-columns: minmax(210px, 0.9fr) minmax(260px, 1.05fr) minmax(280px, 1.15fr);
+}
+
+.imperial-command .imperial-operations-scene {
+  position: relative;
+  min-height: 235px;
+  overflow: hidden;
+  padding: 0;
+  border-color: rgb(192 127 64 / 53%);
+  background: #23150c;
+}
+
+.imperial-command .imperial-operations-scene > img,
+.imperial-command .imperial-operations-scene__shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.imperial-command .imperial-operations-scene > img {
+  object-fit: cover;
+  object-position: center 55%;
+  filter: saturate(0.79) brightness(0.68);
+}
+
+.imperial-command .imperial-operations-scene__shade {
+  z-index: 1;
+  background:
+    linear-gradient(90deg, rgb(14 9 5 / 84%), rgb(22 12 6 / 23%) 72%),
+    linear-gradient(0deg, rgb(12 7 4 / 79%), transparent 53%, rgb(12 7 4 / 15%));
+}
+
+.imperial-command .imperial-operations-scene__coordinates {
+  position: absolute;
+  z-index: 4;
+  top: 11px;
+  right: 12px;
+  left: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: rgb(241 215 176 / 75%);
+  font-size: 0.46rem;
+  letter-spacing: 0.12em;
+}
+
+.imperial-command .imperial-harvester-art {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: -1px;
+  width: min(72%, 520px);
+  height: 88%;
+}
+
+.imperial-harvester-art__dune,
+.imperial-harvester-art__body {
+  fill: rgb(107 65 34 / 70%);
+}
+
+.imperial-harvester-art__body {
+  fill: rgb(42 29 18 / 93%);
+  stroke: rgb(222 166 89 / 80%);
+  stroke-width: 1.2;
+}
+
+.imperial-harvester-art__glass {
+  fill: rgb(218 164 87 / 28%);
+  stroke: rgb(244 207 148 / 70%);
+}
+
+.imperial-harvester-art__wheel,
+.imperial-harvester-art__arm,
+.imperial-harvester-art__fine {
+  fill: none;
+  stroke: rgb(228 179 105 / 79%);
+  stroke-width: 2;
+}
+
+.imperial-harvester-art__fine {
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+.imperial-command .imperial-scene-copy {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: clamp(18px, 3.5vw, 40px);
+  max-width: 65%;
+  transform: translateY(-45%);
+}
+
+.imperial-scene-copy > span,
+.imperial-field-status > span {
+  color: #e0ae66;
+  font-size: 0.49rem;
+  letter-spacing: 0.14em;
+}
+
+.imperial-scene-copy h3 {
+  margin: 7px 0 5px;
+  color: #f3dfc1;
+  font-family: 'Marcellus', Georgia, serif;
+  font-size: clamp(1.2rem, 2vw, 1.8rem);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 16px #130b06;
+}
+
+.imperial-scene-copy p {
+  margin: 0;
+  color: #dbb479;
+  font-size: 0.54rem;
+  letter-spacing: 0.12em;
+}
+
+.imperial-command .imperial-efficiency {
+  position: absolute;
+  z-index: 3;
+  right: 13px;
+  bottom: 12px;
+  width: min(210px, 45%);
+}
+
+.imperial-efficiency > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  color: #ddc39d;
+  font-size: 0.48rem;
+  letter-spacing: 0.12em;
+}
+
+.imperial-efficiency strong {
+  color: #f3d29b;
+  font-family: 'Marcellus', Georgia, serif;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.imperial-efficiency__track,
+.imperial-efficiency__track > span {
+  display: block;
+  height: 4px;
+}
+
+.imperial-efficiency__track {
+  background: rgb(241 231 212 / 24%);
+}
+
+.imperial-efficiency__track > span {
+  width: 87%;
+  background: linear-gradient(90deg, #a65e27, #e6ac54);
+  box-shadow: 0 0 8px rgb(217 154 69 / 50%);
+}
+
+.imperial-command .imperial-readiness {
+  display: grid;
+}
+
+.imperial-readiness > div {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid rgb(217 154 69 / 15%);
+}
+
+.imperial-readiness span {
+  color: #bfae94;
+  font-size: 0.54rem;
+}
+
+.imperial-readiness strong {
+  color: #ead4b1;
+  font-size: 0.62rem;
+  font-weight: 500;
+  text-align: right;
+}
+
+.imperial-readiness small {
+  color: #99856a;
+  font-size: 0.5rem;
+  font-weight: 400;
+}
+
+.imperial-command .imperial-system-status,
+.imperial-command .imperial-alert-list {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.imperial-system-status button,
+.imperial-alert-list li {
+  display: grid;
+  min-height: 34px;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 2px;
+  border: 0;
+  border-bottom: 1px solid rgb(217 154 69 / 12%);
+  color: #c7b393;
+  background: transparent;
+  font: inherit;
+  font-size: 0.51rem;
+  text-align: left;
+}
+
+.imperial-system-status button {
+  cursor: pointer;
+}
+
+.imperial-system-status button:hover {
+  color: #f1dfc4;
+  background: rgb(100 61 31 / 16%);
+}
+
+.imperial-system-status svg,
+.imperial-alert-list svg {
+  color: #d4a05a;
+}
+
+.imperial-alert-list li > div {
+  display: grid;
+  gap: 3px;
+}
+
+.imperial-alert-list strong {
+  color: #dfc9a5;
+  font-size: 0.51rem;
+  font-weight: 500;
+}
+
+.imperial-alert-list li > div > span {
+  color: #a79272;
+  font-size: 0.47rem;
+}
+
+.imperial-command .module-quick-links__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.imperial-command .imperial-resource-grid,
+.imperial-command .imperial-environment-grid,
+.imperial-command .imperial-report-charts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.imperial-command .imperial-resource-grid > .spice-panel,
+.imperial-command .imperial-environment-grid > .spice-panel,
+.imperial-command .imperial-report-charts > .spice-panel {
+  min-width: 0;
+}
+
+.imperial-command .imperial-resource-facts {
+  display: grid;
+  margin: 0;
+}
+
+.imperial-resource-facts > div {
+  display: flex;
+  min-height: 31px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid rgb(217 154 69 / 14%);
+}
+
+.imperial-resource-facts dt {
+  color: #bda98b;
+  font-size: 0.52rem;
+}
+
+.imperial-resource-facts dd {
+  margin: 0;
+  color: #e4d1b1;
+  font-size: 0.55rem;
+  text-align: right;
+}
+
+.imperial-command .imperial-condition-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.imperial-condition-grid > div {
+  display: grid;
+  min-height: 70px;
+  align-content: center;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid rgb(184 127 67 / 24%);
+  background: rgb(16 10 7 / 45%);
+}
+
+.imperial-condition-grid span {
+  color: #bda98b;
+  font-size: 0.5rem;
+  letter-spacing: 0.06em;
+}
+
+.imperial-condition-grid strong {
+  color: #f0d1a1;
+  font-family: 'Marcellus', Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+
+.imperial-condition-grid strong small {
+  color: #c1a77f;
+  font-family: inherit;
+  font-size: 0.54rem;
+}
+
+.imperial-warning-note {
+  display: flex;
+  gap: 8px;
+  margin: 11px 0 0;
+  color: #d6b47e;
+  font-size: 0.52rem;
+  line-height: 1.5;
+}
+
+.imperial-warning-note svg {
+  flex: 0 0 auto;
+  color: #d99143;
+}
+
+.imperial-command .imperial-report-charts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.imperial-command .imperial-report-charts .spice-chart {
+  height: 145px;
+}
+
+.imperial-command .module-date-field input {
+  min-height: 31px;
+  padding: 4px 6px;
+  border: 1px solid rgb(176 124 68 / 32%);
+  color: #e1ceb0;
+  background: rgb(15 10 7 / 74%);
+  font: inherit;
+  font-size: 0.54rem;
+}
+
+@media (max-width: 1180px) {
+  .imperial-command .imperial-overview__primary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .imperial-command .imperial-overview__secondary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .imperial-command .imperial-overview__secondary > .module-quick-links {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .imperial-command .imperial-overview__secondary,
+  .imperial-command .imperial-resource-grid,
+  .imperial-command .imperial-environment-grid,
+  .imperial-command .imperial-report-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .imperial-command .imperial-overview__secondary > .module-quick-links {
+    grid-column: auto;
+  }
+
+  .imperial-command .imperial-operations-scene {
+    min-height: 208px;
+  }
+
+  .imperial-command .imperial-harvester-art {
+    width: 79%;
+    opacity: 0.78;
+  }
+
+  .imperial-command .imperial-scene-copy {
+    max-width: 78%;
+  }
+
+  .imperial-command .imperial-scene-copy p {
+    max-width: 70%;
+    line-height: 1.5;
+  }
+
+  .imperial-command .imperial-system-status button,
+  .imperial-command .imperial-alert-list li {
+    min-height: 39px;
+  }
+}
+
+@media (max-width: 460px) {
+  .imperial-command .imperial-operations-scene__coordinates {
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .imperial-command .imperial-efficiency {
+    right: 9px;
+    bottom: 8px;
+    width: 43%;
+  }
+}

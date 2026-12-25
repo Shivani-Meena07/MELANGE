@@ -1,9 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import ArrakisScan from './arrakis-scan/ArrakisScan.jsx';
 import ParticleField from './ParticleField.jsx';
 import SpiceOperations from './spice-operations/SpiceOperations.jsx';
 import SandstormProtocol from './sandstorm-protocol/SandstormProtocol.jsx';
+
+const ImperialCommand = lazy(() => import('./imperial-command/ImperialCommand.jsx'));
+const HarvesterControl = lazy(() => import('./harvester-control/HarvesterControl.jsx'));
+const DuneArchives = lazy(() => import('./dune-archives/DuneArchives.jsx'));
 
 const MODULES = [
   {
@@ -103,6 +107,30 @@ export default function ControlRoom({ reducedMotion: parentReducedMotion }) {
 
   if (selectedModule?.id === 'environmental-threats') {
     return <SandstormProtocol onBack={returnToCommand} />;
+  }
+
+  if (selectedModule?.id === 'command-centre') {
+    return (
+      <Suspense fallback={<div className="module-chunk-loading" role="status">LOADING COMMAND CENTRE...</div>}>
+        <ImperialCommand onBack={returnToCommand} />
+      </Suspense>
+    );
+  }
+
+  if (selectedModule?.id === 'machinery-allocation') {
+    return (
+      <Suspense fallback={<div className="module-chunk-loading" role="status">LOADING FLEET SYSTEMS...</div>}>
+        <HarvesterControl onBack={returnToCommand} />
+      </Suspense>
+    );
+  }
+
+  if (selectedModule?.id === 'maintenance-history') {
+    return (
+      <Suspense fallback={<div className="module-chunk-loading" role="status">OPENING SECURE ARCHIVE...</div>}>
+        <DuneArchives onBack={returnToCommand} />
+      </Suspense>
+    );
   }
 
   return (

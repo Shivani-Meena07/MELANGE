@@ -1,0 +1,68 @@
+.module-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.module-record-layout {
+  align-items: start;
+}
+
+.module-status-control {
+  margin-top: 12px;
+}
+
+.module-quick-links__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.module-quick-links__grid .spice-button {
+  flex: 1 1 170px;
+}
+
+.module-date-field {
+  min-width: 140px;
+  flex: 0 1 160px;
+}
+
+.module-date-field input,
+.archive-date-range input {
+  color-scheme: dark;
+}
+
+.module-copy {
+  margin: 0 0 12px;
+  color: #c7b393;
+  font-size: 0.6rem;
+  line-height: 1.65;
+}
+
+.module-distribution-legend {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.module-distribution-legend li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  color: #c4b398;
+  font-size: 0.52rem;
+}
+
+.module-distribution-legend strong {
+  color: #ead4b2;
+  font-weight: 500;
+}
+
+.module-distribution-legend li > span:last-child {
+  color: #9e8969;
+}

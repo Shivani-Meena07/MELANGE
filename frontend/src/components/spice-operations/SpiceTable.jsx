@@ -34,7 +34,9 @@ export function FilterSelect({ label, value, options, onChange }) {
   );
 }
 
-function CellValue({ value, column }) {
+function CellValue({ record, column }) {
+  if (column.render) return column.render(record);
+  const value = record[column.key];
   if (column.variant) return <StatusPill value={value} />;
   if (column.format === 'percent') return `${value}%`;
   return value || '—';
@@ -48,6 +50,9 @@ export function DataTable({
   onView,
   onEdit,
   onAssign,
+  sortKey,
+  sortDirection = 'asc',
+  onSort,
   emptyMessage = 'No matching records found.',
 }) {
   return (
@@ -56,8 +61,28 @@ export function DataTable({
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column.key} scope="col">
-                {column.label}
+              <th
+                key={column.key}
+                scope="col"
+                aria-sort={onSort
+                  ? sortKey === column.key
+                    ? sortDirection === 'asc' ? 'ascending' : 'descending'
+                    : 'none'
+                  : undefined}
+              >
+                {onSort ? (
+                  <button
+                    className="spice-table-sort"
+                    type="button"
+                    onClick={() => onSort(column.key)}
+                    aria-label={`Sort by ${column.label}`}
+                  >
+                    {column.label}
+                    <span aria-hidden="true">
+                      {sortKey === column.key ? sortDirection === 'asc' ? ' ↑' : ' ↓' : ' ↕'}
+                    </span>
+                  </button>
+                ) : column.label}
               </th>
             ))}
             {(onView || onEdit || onAssign) && (
@@ -93,7 +118,7 @@ export function DataTable({
               >
                 {columns.map((column) => (
                   <td key={column.key}>
-                    <CellValue value={record[column.key]} column={column} />
+                    <CellValue record={record} column={column} />
                   </td>
                 ))}
                 {(onView || onEdit || onAssign) && (

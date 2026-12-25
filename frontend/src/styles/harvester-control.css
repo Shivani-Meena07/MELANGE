@@ -1,0 +1,313 @@
+.harvester-control .harvester-overview__hero,
+.harvester-control .harvester-overview__lower,
+.harvester-control .harvester-water-summary {
+  display: grid;
+  gap: 9px;
+}
+
+.harvester-control .harvester-overview__hero {
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.9fr);
+}
+
+.harvester-control .harvester-field-visual {
+  position: relative;
+  min-height: 238px;
+  overflow: hidden;
+  padding: 0;
+  border-color: rgb(192 127 64 / 53%);
+  background: #23150c;
+}
+
+.harvester-field-visual > img,
+.harvester-field-visual__shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.harvester-field-visual > img {
+  object-fit: cover;
+  object-position: center 55%;
+  filter: saturate(0.74) brightness(0.65);
+}
+
+.harvester-field-visual__shade {
+  z-index: 1;
+  background: linear-gradient(90deg, rgb(14 9 5 / 83%), rgb(22 12 6 / 25%) 75%), linear-gradient(0deg, rgb(12 7 4 / 79%), transparent 53%);
+}
+
+.harvester-field-visual__meta {
+  position: absolute;
+  z-index: 4;
+  top: 11px;
+  right: 12px;
+  left: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: rgb(241 215 176 / 74%);
+  font-size: 0.46rem;
+  letter-spacing: 0.12em;
+}
+
+.harvester-field-visual > svg {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: -1px;
+  width: min(73%, 520px);
+  height: 87%;
+}
+
+.harvester-machine__dune {
+  fill: rgb(107 65 34 / 71%);
+}
+
+.harvester-machine__body {
+  fill: rgb(40 28 17 / 94%);
+  stroke: rgb(222 166 89 / 80%);
+  stroke-width: 1.3;
+}
+
+.harvester-machine__glass {
+  fill: rgb(218 164 87 / 28%);
+  stroke: rgb(244 207 148 / 70%);
+}
+
+.harvester-machine__wheel,
+.harvester-machine__arm,
+.harvester-machine__detail {
+  fill: none;
+  stroke: rgb(228 179 105 / 79%);
+  stroke-width: 2;
+}
+
+.harvester-machine__detail {
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+.harvester-field-visual__copy {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: clamp(18px, 3.5vw, 40px);
+  max-width: 67%;
+  transform: translateY(-45%);
+}
+
+.harvester-field-visual__copy > span {
+  color: #e0ae66;
+  font-size: 0.49rem;
+  letter-spacing: 0.14em;
+}
+
+.harvester-field-visual__copy h3 {
+  margin: 7px 0 5px;
+  color: #f3dfc1;
+  font-family: 'Marcellus', Georgia, serif;
+  font-size: clamp(1.2rem, 2vw, 1.8rem);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.harvester-field-visual__copy p {
+  margin: 0;
+  color: #dbb479;
+  font-size: 0.52rem;
+  letter-spacing: 0.12em;
+}
+
+.harvester-field-efficiency {
+  position: absolute;
+  z-index: 3;
+  right: 13px;
+  bottom: 12px;
+  width: min(205px, 42%);
+}
+
+.harvester-field-efficiency > div {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  color: #ddc39d;
+  font-size: 0.48rem;
+  letter-spacing: 0.12em;
+}
+
+.harvester-field-efficiency strong {
+  color: #f3d29b;
+  font-family: 'Marcellus', Georgia, serif;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.harvester-field-efficiency > span,
+.harvester-field-efficiency i {
+  display: block;
+  height: 4px;
+}
+
+.harvester-field-efficiency > span {
+  background: rgb(241 231 212 / 24%);
+}
+
+.harvester-field-efficiency i {
+  width: 84%;
+  background: linear-gradient(90deg, #a65e27, #e6ac54);
+  box-shadow: 0 0 8px rgb(217 154 69 / 50%);
+}
+
+.harvester-control .harvester-overview__hero > .spice-panel:last-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.harvester-attention {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 9px;
+  color: #d4a777;
+  font-size: 0.51rem;
+  line-height: 1.5;
+}
+
+.harvester-attention svg {
+  flex: 0 0 auto;
+  color: #cf6f49;
+}
+
+.harvester-control .harvester-overview__lower {
+  grid-template-columns: minmax(240px, 1fr) minmax(250px, 0.95fr) minmax(280px, 1.1fr);
+}
+
+.harvester-control .harvester-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.harvester-quick-actions button {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px;
+  border: 1px solid rgb(182 124 65 / 28%);
+  color: #d7c2a2;
+  background: rgb(18 12 8 / 71%);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.52rem;
+  text-align: left;
+}
+
+.harvester-quick-actions button:hover {
+  border-color: rgb(217 154 69 / 68%);
+  color: #f0dfc3;
+  background: rgb(77 48 27 / 46%);
+}
+
+.harvester-quick-actions svg {
+  flex: 0 0 auto;
+  color: #d9a354;
+}
+
+.harvester-control .harvester-water-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.harvester-water-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 8px 0;
+  color: #df9a7c;
+  font-size: 0.52rem;
+  line-height: 1.5;
+}
+
+.harvester-water-warning svg {
+  flex: 0 0 auto;
+  color: #cc6142;
+}
+
+.harvester-threshold {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 105px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: #bda98b;
+  font-size: 0.5rem;
+}
+
+.harvester-threshold input {
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 7px;
+  border: 1px solid rgb(176 124 68 / 32%);
+  color: #e1ceb0;
+  background: rgb(15 10 7 / 74%);
+  font: inherit;
+}
+
+.harvester-control .module-quick-links__grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.harvester-control .module-quick-links__grid .spice-button {
+  flex: 1 1 170px;
+}
+
+@media (max-width: 1120px) {
+  .harvester-control .harvester-overview__hero,
+  .harvester-control .harvester-overview__lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .harvester-control .harvester-overview__lower > .spice-panel {
+    min-height: 150px;
+  }
+}
+
+@media (max-width: 760px) {
+  .harvester-control .harvester-water-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .harvester-field-visual {
+    min-height: 208px;
+  }
+
+  .harvester-field-visual > svg {
+    width: 79%;
+    opacity: 0.78;
+  }
+
+  .harvester-field-visual__copy {
+    max-width: 78%;
+  }
+
+  .harvester-field-visual__copy p {
+    max-width: 75%;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 460px) {
+  .harvester-field-visual__meta {
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .harvester-field-efficiency {
+    right: 9px;
+    bottom: 8px;
+    width: 42%;
+  }
+}

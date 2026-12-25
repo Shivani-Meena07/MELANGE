@@ -68,6 +68,9 @@ export default function SpiceIcon({ name, size = 19, className = '' }) {
         </>
       );
       break;
+    case 'check':
+      graphic = <path d="m5 12 4 4L19 6" />;
+      break;
     case 'schedule':
       graphic = (
         <>
