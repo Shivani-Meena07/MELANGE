@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import ArrakisScan from './arrakis-scan/ArrakisScan.jsx';
 import ParticleField from './ParticleField.jsx';
 import SpiceOperations from './spice-operations/SpiceOperations.jsx';
+import SandstormProtocol from './sandstorm-protocol/SandstormProtocol.jsx';
 
 const MODULES = [
   {
@@ -98,6 +99,10 @@ export default function ControlRoom({ reducedMotion: parentReducedMotion }) {
 
   if (selectedModule?.id === 'extraction-planning') {
     return <SpiceOperations onBack={returnToCommand} />;
+  }
+
+  if (selectedModule?.id === 'environmental-threats') {
+    return <SandstormProtocol onBack={returnToCommand} />;
   }
 
   return (
