@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import ArrakisScan from './arrakis-scan/ArrakisScan.jsx';
 import ParticleField from './ParticleField.jsx';
 
 const MODULES = [
@@ -72,6 +73,28 @@ export default function ControlRoom({ reducedMotion: parentReducedMotion }) {
   }, []);
 
   const selectedModule = MODULES.find((module) => module.id === activeModule);
+
+  if (selectedModule?.id === 'resource-mapping') {
+    const returnToCommand = () => {
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}`,
+      );
+      setActiveModule(null);
+    };
+
+    const proceedToExtractionPlanning = () => {
+      window.location.hash = 'extraction-planning';
+    };
+
+    return (
+      <ArrakisScan
+        onBack={returnToCommand}
+        onProceed={proceedToExtractionPlanning}
+      />
+    );
+  }
 
   return (
     <motion.main

@@ -1,0 +1,196 @@
+import React, { useState } from 'react';
+import ArrakisGlyph from './ArrakisGlyph.jsx';
+import MapSection from './MapSection.jsx';
+import SelectedLocationPanel from './SelectedLocationPanel.jsx';
+import {
+  DEFAULT_ACTIVE_FILTERS,
+  DEMO_DATA_NOTICE,
+  MAP_FILTERS,
+  MAP_LEGEND_ITEMS,
+  RESOURCE_STATS,
+  SAMPLE_LOCATION,
+} from '../../data/arrakisScanDemo.js';
+import '../../styles/arrakis-scan.css';
+
+function ArrakisHeader({ onBack }) {
+  return (
+    <header className="arrakis-header">
+      <div className="arrakis-header__brand">
+        <ArrakisGlyph
+          className="arrakis-header__mark"
+          name="brand"
+          size={46}
+        />
+        <div>
+          <span className="arrakis-header__wordmark">MELANGE</span>
+          <span className="arrakis-header__brand-subtitle">
+            SPICE EXTRACTION COMMAND
+          </span>
+        </div>
+      </div>
+
+      <div className="arrakis-header__identity">
+        <span className="arrakis-header__emblem">
+          <ArrakisGlyph name="globe" size={27} />
+        </span>
+        <div>
+          <h1>ARRAKIS SCAN</h1>
+          <p>Resource Mapping</p>
+        </div>
+      </div>
+
+      <div className="arrakis-header__actions">
+        <div className="arrakis-header__system">
+          <span className="arrakis-online">
+            <span aria-hidden="true" />
+            System Online
+          </span>
+          <span className="arrakis-header__divider" aria-hidden="true" />
+          <span className="arrakis-location-indicator">
+            <ArrakisGlyph name="pin" size={15} />
+            Arrakis, Dune System
+          </span>
+        </div>
+        <button
+          className="arrakis-back-button"
+          type="button"
+          onClick={onBack}
+        >
+          <ArrakisGlyph name="back" size={15} />
+          Back to Command
+        </button>
+      </div>
+    </header>
+  );
+}
+
+function ResourceStats({ stats, notice }) {
+  return (
+    <section className="arrakis-stats" aria-label="Resource statistics">
+      <div className="arrakis-stats__demo">{notice}</div>
+      <div className="arrakis-stats__grid">
+        {stats.map((stat) => (
+          <article className="arrakis-stat" key={stat.id}>
+            <ArrakisGlyph
+              className={`arrakis-stat__icon${stat.tone ? ` arrakis-stat__icon--${stat.tone}` : ''}`}
+              name={stat.icon}
+              size={32}
+            />
+            <div className="arrakis-stat__copy">
+              <span>{stat.label}</span>
+              <strong>{stat.value}</strong>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function MapFilters({ filters, selectedFilters, onToggle }) {
+  return (
+    <section className="arrakis-map-tools__filters" aria-labelledby="filters-title">
+      <h2 className="arrakis-section-label" id="filters-title">
+        <ArrakisGlyph name="filter" size={15} />
+        Map Filters
+      </h2>
+      <div className="arrakis-filter-list">
+        {filters.map((filter) => {
+          const selected = selectedFilters.has(filter.id);
+
+          return (
+            <button
+              className={`arrakis-filter${selected ? ' arrakis-filter--selected' : ''}`}
+              key={filter.id}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onToggle(filter.id)}
+            >
+              <ArrakisGlyph
+                className={`arrakis-filter__icon arrakis-filter__icon--${filter.icon}`}
+                name={filter.icon}
+                size={20}
+              />
+              {filter.label}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function MapLegend({ items }) {
+  return (
+    <section className="arrakis-map-tools__legend" aria-labelledby="legend-title">
+      <h2 className="arrakis-section-label" id="legend-title">
+        Map Legend
+      </h2>
+      <ul className="arrakis-legend-list">
+        {items.map((item) => (
+          <li key={item.id}>
+            {item.icon ? (
+              <ArrakisGlyph
+                className={`arrakis-legend-icon arrakis-legend-icon--${item.icon}`}
+                name={item.icon}
+                size={17}
+              />
+            ) : (
+              <span
+                className={`arrakis-legend-dot arrakis-legend-dot--${item.tone}`}
+                aria-hidden="true"
+              />
+            )}
+            <span>{item.label}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default function ArrakisScan({ onBack, onProceed }) {
+  const [selectedFilters, setSelectedFilters] = useState(
+    () => new Set(DEFAULT_ACTIVE_FILTERS),
+  );
+
+  const toggleFilter = (filterId) => {
+    setSelectedFilters((current) => {
+      const next = new Set(current);
+      if (next.has(filterId)) {
+        next.delete(filterId);
+      } else {
+        next.add(filterId);
+      }
+      return next;
+    });
+  };
+
+  return (
+    <main className="arrakis-scan" aria-label="Arrakis Scan resource mapping">
+      <div className="arrakis-scan__frame" aria-hidden="true" />
+      <div className="arrakis-scan__content">
+        <ArrakisHeader onBack={onBack} />
+        <ResourceStats stats={RESOURCE_STATS} notice={DEMO_DATA_NOTICE} />
+
+        <div className="arrakis-workspace">
+          <div className="arrakis-map-column">
+            <MapSection />
+            <div className="arrakis-map-tools">
+              <MapFilters
+                filters={MAP_FILTERS}
+                selectedFilters={selectedFilters}
+                onToggle={toggleFilter}
+              />
+              <MapLegend items={MAP_LEGEND_ITEMS} />
+            </div>
+          </div>
+          <SelectedLocationPanel
+            location={SAMPLE_LOCATION}
+            onProceed={onProceed}
+          />
+        </div>
+      </div>
+    </main>
+  );
+}
