@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { CameraContext } from './CameraContext.js';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { MapControls } from '@react-three/drei';
 import SectorSurface from './SectorSurface.jsx';
@@ -8,6 +9,8 @@ function CameraControls() {
   const scale = Math.max(size.width / 64, size.height / 36);
 
   const camera = useThree(state => state.camera);
+  const register = useContext(CameraContext);
+  const invalidate = useThree(state => state.invalidate);
   const previousScale = useRef(1);
   const controls = useRef(null);
 
@@ -16,6 +19,25 @@ function CameraControls() {
     previousScale.current = scale;
     camera.updateProjectionMatrix();
   }, [camera, scale]);
+
+  useEffect(() => {
+    if (!register) return;
+    register({
+      adjust(factor) {
+        if (factor === 0) {
+          controls.current.target.set(0, 0, 0);
+          camera.position.set(0, 64, 52);
+          camera.zoom = scale;
+        } else {
+          camera.zoom = Math.max(scale, Math.min(scale * 4, camera.zoom * factor));
+        }
+        camera.updateProjectionMatrix();
+        controls.current.update();
+        invalidate();
+      },
+    });
+    return () => register(null);
+  }, [camera, invalidate, register, scale]);
 
   return (
     <MapControls
