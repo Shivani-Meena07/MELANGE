@@ -1,3 +1,4 @@
+import { adaptSiteMetadata } from '../arrakis-map/data/siteAdapter.js';
 import { mockLocations } from '../arrakis-map/data/mockLocations.js';
 import React, { useEffect, useState } from 'react';
 import ArrakisGlyph from './ArrakisGlyph.jsx';
@@ -13,12 +14,11 @@ import {
   SAMPLE_LOCATION,
 } from '../../data/arrakisScanDemo.js';
 
-import{
+import {
   getRegions,
   getExtractionSites,
   getExtractionSite,
-  getRegion,
-}from '../../services/api.js';
+} from '../../services/api.js';
 import '../../styles/arrakis-scan.css';
 
 function ArrakisHeader({ onBack }) {
@@ -192,11 +192,7 @@ export default function ArrakisScan({ onBack, onProceed }) {
         if (initialSite) {
           const siteDetails = await getExtractionSite(initialSite.site_id);
 
-          setInitialLocation({
-            ...SAMPLE_LOCATION,
-            id: siteDetails.site_id,
-            type: siteDetails.region_name,
-          });
+          setInitialLocation(adaptSiteMetadata(siteDetails, SAMPLE_LOCATION));
         }
       } catch (error) {
         console.error('Failed to load Arrakis mapping data:', error);
