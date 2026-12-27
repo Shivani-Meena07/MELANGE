@@ -1,0 +1,69 @@
+.arrakis-terrain { isolation: isolate; }
+.sector-site {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--signal);
+  cursor: pointer;
+  touch-action: none;
+}
+.sector-site > span {
+  display: block;
+  margin: auto;
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #2c170b;
+  background: currentColor;
+  box-shadow: 0 0 0 1px currentColor, 0 2px 6px #170c07;
+  transform: rotate(45deg);
+}
+.sector-site[data-status="Active"] > span {
+  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  box-shadow: 0 0 0 1px currentColor, 0 0 10px #ffb532;
+}
+.sector-site[data-status="Restricted"] > span {
+  transform: none;
+  width: 15px;
+  height: 15px;
+  background: linear-gradient(135deg, #380e05 40%, currentColor 42% 58%, #380e05 60%);
+  border-color: currentColor;
+}
+.sector-site small {
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: 600 10px/1.4 monospace;
+  letter-spacing: 1px;
+  background: #1b0e06ed;
+  border: 1px solid currentColor;
+  padding: 2px 5px;
+  pointer-events: none;
+}
+.sector-site[aria-pressed="true"] { z-index: 2; }
+.sector-site:is(:hover,:focus-visible) { z-index: 3; }
+.sector-site:is(:hover,:focus-visible,[aria-pressed="true"]) small { display: block; }
+.sector-site:is(:hover,:focus-visible,[aria-pressed="true"])::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border: 1px solid #fff3c9;
+  border-radius: 50%;
+  box-shadow: 0 0 5px #281405;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sector-site[aria-pressed="true"]::before { animation: sector-pulse 2s ease-in-out infinite alternate; }
+}
+@keyframes sector-pulse {
+  to { transform: scale(1.26); opacity: 0.6; }
+}
