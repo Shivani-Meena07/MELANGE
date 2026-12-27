@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, HTTPException
 from app.database import check_connection, db
 from app.threat_routes import router as threat_router
+from app.machinery_routes import router as machinery_router
 
 app = FastAPI(
     title="MELANGE API",
@@ -12,6 +13,7 @@ app = FastAPI(
 )
 
 app.include_router(threat_router)
+app.include_router(machinery_router)
 
 app.add_middleware(
     CORSMiddleware,
