@@ -1,3 +1,4 @@
+import MachineryLayer from './machinery/MachineryLayer.jsx';
 import { SiteLayer, SiteButtons } from './zones/SiteLayer.jsx';
 import { CameraContext } from './CameraContext.js';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -88,6 +89,7 @@ export default function MapCanvas({ activeFilters, selectedId, onSelect }) {
         <ContextMonitor onLoss={() => setAvailable(false)} />
         <CameraControls />
         <SectorSurface activeFilters={activeFilters} />
+        {activeFilters.has('active-sites') && <MachineryLayer />}
         <SiteLayer buttons={buttons} />
       </Canvas>
       <SiteButtons buttons={buttons} selectedId={selectedId} onSelect={onSelect} />
