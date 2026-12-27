@@ -1,5 +1,6 @@
 .arrakis-terrain { isolation: isolate; }
 .sector-site {
+  visibility: hidden;
   position: absolute;
   top: 0;
   left: 0;
@@ -39,8 +40,8 @@
 .sector-site small {
   display: none;
   position: absolute;
-  bottom: 100%;
-  left: 50%;
+  bottom: var(--label-bottom);
+  left: calc(50% + var(--label-offset));
   transform: translateX(-50%);
   white-space: nowrap;
   font: 600 10px/1.4 monospace;

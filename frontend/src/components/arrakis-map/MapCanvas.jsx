@@ -1,3 +1,4 @@
+import { SiteLayer, SiteButtons } from './zones/SiteLayer.jsx';
 import { CameraContext } from './CameraContext.js';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
@@ -68,7 +69,8 @@ function ContextMonitor({ onLoss }) {
   return null;
 }
 
-export default function MapCanvas() {
+export default function MapCanvas({ selectedId, onSelect }) {
+  const buttons = useRef([]);
   const [available, setAvailable] = useState(() =>
     Boolean(document.createElement('canvas').getContext('webgl2')),
   );
@@ -76,15 +78,19 @@ export default function MapCanvas() {
   if (!available) return <span role="status">Terrain unavailable · WebGL 2 required</span>;
 
   return (
-    <Canvas
-      orthographic
-      camera={{ position: [0, 64, 52], near: 1, far: 200, zoom: 1 }}
-      frameloop="demand"
-      dpr={[1, 1.5]}
-    >
-      <ContextMonitor onLoss={() => setAvailable(false)} />
-      <CameraControls />
-      <SectorSurface />
-    </Canvas>
+    <>
+      <Canvas
+        orthographic
+        camera={{ position: [0, 64, 52], near: 1, far: 200, zoom: 1 }}
+        frameloop="demand"
+        dpr={[1, 1.5]}
+      >
+        <ContextMonitor onLoss={() => setAvailable(false)} />
+        <CameraControls />
+        <SectorSurface />
+        <SiteLayer buttons={buttons} />
+      </Canvas>
+      <SiteButtons buttons={buttons} selectedId={selectedId} onSelect={onSelect} />
+    </>
   );
 }

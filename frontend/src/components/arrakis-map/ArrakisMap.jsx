@@ -18,12 +18,12 @@ class MapBoundary extends Component {
   }
 }
 
-export default function ArrakisMap() {
+export default function ArrakisMap(props) {
   return (
     <div className="arrakis-terrain" role="group" aria-label="Sector 01 terrain. Drag to pan, scroll or pinch to zoom.">
       <MapBoundary>
         <Suspense fallback={<span role="status">Loading sector terrain…</span>}>
-          <MapCanvas />
+          <MapCanvas {...props} />
         </Suspense>
       </MapBoundary>
     </div>

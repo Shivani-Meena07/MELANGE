@@ -1,3 +1,4 @@
+import { mockLocations } from '../arrakis-map/data/mockLocations.js';
 import React, { useEffect, useState } from 'react';
 import ArrakisGlyph from './ArrakisGlyph.jsx';
 import ArrakisMap from '../arrakis-map/ArrakisMap.jsx';
@@ -164,7 +165,9 @@ export default function ArrakisScan({ onBack, onProceed }) {
 
   const [regions, setRegions] = useState([]);
   const [sites, setSites] = useState([]);
-  const [selectedLocation, setSelectedLocation] = useState(SAMPLE_LOCATION);
+  const [initialLocation, setInitialLocation] = useState(SAMPLE_LOCATION);
+  const [selectedSite, setSelectedSite] = useState(null);
+  const selectedLocation = selectedSite ?? initialLocation;
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState('');
 
@@ -189,7 +192,7 @@ export default function ArrakisScan({ onBack, onProceed }) {
         if (initialSite) {
           const siteDetails = await getExtractionSite(initialSite.site_id);
 
-          setSelectedLocation({
+          setInitialLocation({
             ...SAMPLE_LOCATION,
             id: siteDetails.site_id,
             type: siteDetails.region_name,
@@ -222,7 +225,7 @@ const dynamicStats = RESOURCE_STATS.map((stat) => {
   if (stat.id === 'mapped') {
     return {
       ...stat,
-      value: loading ? '...' : String(sites.length),
+      value: String(apiError || loading ? mockLocations.length : sites.length),
     };
   }
 
@@ -230,7 +233,7 @@ const dynamicStats = RESOURCE_STATS.map((stat) => {
 });
 
 const dataNotice = apiError
-  ? apiError
+  ? 'DATABASE OFFLINE · SIMULATED DATA'
   : loading
     ? 'CONNECTING TO ARRAKIS DATABASE...'
     : `LIVE DATABASE · ${regions.length} REGIONS · ${DEMO_DATA_NOTICE}`;
@@ -245,7 +248,10 @@ const dataNotice = apiError
         <div className="arrakis-workspace">
           <div className="arrakis-map-column">
             <MapSection>
-              <ArrakisMap />
+              <ArrakisMap
+                selectedId={selectedLocation.id}
+                onSelect={setSelectedSite}
+              />
             </MapSection>
             <div className="arrakis-map-tools">
               <MapFilters

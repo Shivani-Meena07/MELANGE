@@ -32,7 +32,14 @@ export function SiteLayer({ buttons }) {
       if (!button) return;
       const { x, y } = point.current.copy(anchor).project(camera);
       button.hidden = Math.abs(x) > 1 || Math.abs(y) > 1;
-      button.style.transform = `translate3d(${(x + 1) * size.width / 2}px, ${(1 - y) * size.height / 2}px, 0) translate(-50%, -50%)`;
+      if (button.hidden) return;
+      const left = (x + 1) * size.width / 2;
+      const top = (1 - y) * size.height / 2;
+      button.style.transform = `translate3d(${left}px, ${top}px, 0) translate(-50%, -50%)`;
+      button.style.visibility = "visible";
+      const offset = Math.max(30, Math.min(size.width - 30, left)) - left;
+      button.style.setProperty('--label-offset', `${offset}px`);
+      button.style.setProperty('--label-bottom', top < 38 ? '-22px' : '100%');
     });
   });
 
