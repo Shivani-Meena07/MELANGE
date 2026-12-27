@@ -1,10 +1,17 @@
+import { MAX_PER_KIND } from '../data/adapter.js';
+
 export const signals = /* glsl */ `
-  uniform vec4 storm;
-  uniform vec4 worm;
+  uniform vec4 storms[${MAX_PER_KIND}];
+  uniform vec4 worms[${MAX_PER_KIND}];
+  uniform int stormCount;
+  uniform int wormCount;
   uniform float eventTime;
 
   vec3 signals(vec3 base, vec2 p) {
-    if (storm.w > 0.) {
+    for (int i = 0; i < ${MAX_PER_KIND}; i++) {
+      if (i >= stormCount) break;
+      vec4 storm = storms[i];
+      if (storm.w <= 0.) continue;
       vec2 q = p - storm.xy;
       float edge = length(q * vec2(.88, 1.16)) / storm.z
         + .045 * sin(q.y * 2. + eventTime) + .035 * cos(q.x * 2.6);
@@ -14,7 +21,10 @@ export const signals = /* glsl */ `
       float dash = step(.25, fract(atan(q.y, q.x + .00001) * 4.456));
       base = mix(base, vec3(1.,.71,.2), storm.w * dash * contour(edge,1.));
     }
-    if (worm.w > 0.) {
+    for (int i = 0; i < ${MAX_PER_KIND}; i++) {
+      if (i >= wormCount) break;
+      vec4 worm = worms[i];
+      if (worm.w <= 0.) continue;
       vec2 q = p - worm.xy;
       float r = length(q) / worm.z;
       float wave = fract(r * 2. - eventTime * .63);

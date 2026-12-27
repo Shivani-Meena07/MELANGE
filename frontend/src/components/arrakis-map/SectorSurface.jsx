@@ -1,3 +1,4 @@
+import { MAX_PER_KIND } from './data/adapter.js';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { BufferAttribute, Vector4 } from 'three';
 import { columns, rows, sector, step } from './terrain/terrain.js';
@@ -18,17 +19,18 @@ export default function SectorSurface({ activeFilters, material, sites }) {
   );
   const uniforms = useMemo(() => ({
     visibility: { value: new Vector4(0, 0, 0, 0) },
-    storm: { value: new Vector4(0, 0, 1, 0) },
-    worm: { value: new Vector4(0, 0, 1, 0) },
+    storms: { value: Array.from({ length: MAX_PER_KIND }, () => new Vector4(0, 0, 1, 0)) },
+    worms: { value: Array.from({ length: MAX_PER_KIND }, () => new Vector4(0, 0, 1, 0)) },
+    stormCount: { value: 0 },
+    wormCount: { value: 0 },
     eventTime: { value: 0 },
   }), []);
 
   useLayoutEffect(() => { invalidate(); }, [target, invalidate]);
   useFrame((_, delta) => {
-    if (!activeFilters.has('risk-zones')) {
-      material.current.uniforms.storm.value.w = 0;
-      material.current.uniforms.worm.value.w = 0;
-    }
+    // The threat layer populates only the slots present in this frame.
+    material.current.uniforms.stormCount.value = 0;
+    material.current.uniforms.wormCount.value = 0;
     const weights = material.current.uniforms.visibility.value;
     if (weights.equals(target)) return;
     if (reduced) weights.copy(target);
@@ -41,7 +43,7 @@ export default function SectorSurface({ activeFilters, material, sites }) {
       }
       if (!weights.equals(target)) invalidate();
     }
-  });
+  }, -0.75);
 
   const fields = useMemo(() => buildFields([]), []);
   const surface = useRef();

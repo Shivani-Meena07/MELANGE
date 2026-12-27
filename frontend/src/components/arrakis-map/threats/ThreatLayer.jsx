@@ -1,7 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Vector3 } from 'three';
-import { events, sampleEvent } from './events.js';
 import { terrainHeight } from '../terrain/terrain.js';
 import './threats.css';
 
@@ -23,16 +22,15 @@ function warningRow(top, left, height, sites, selectedId) {
   return top < 42 ? top + 22 : top - 26;
 }
 
-export function ThreatLabels({ labels }) {
+export function ThreatLabels({ events, labels }) {
   return events.map(({ id, kind, label }, i) => (
     <span key={id} ref={node => { labels.current[i] = node; }}
       className={`sector-threat sector-threat--${kind}`}>{label}</span>
   ));
 }
 
-export default function ThreatLayer({ material, labels, selectedId, elapsed, projectedSites }) {
-  const dust = useRef();
-  const positions = useMemo(() => new Float32Array(count * 3), []);
+export default function ThreatLayer({ events, material, labels, selectedId, elapsed, projectedSites }) {
+  const dust = useRef(new Map());
   const point = useMemo(() => new Vector3(), []);
 
   useFrame(({ camera, size }) => {
@@ -42,8 +40,9 @@ export default function ThreatLayer({ material, labels, selectedId, elapsed, pro
     camera.updateMatrixWorld();
 
     events.forEach((event, index) => {
-      const { x, z, radius, strength } = sampleEvent(event, time);
-      uniforms[event.kind].value.set(x, z, radius, strength);
+      const { x, z, radius, strength } = event.sample ? event.sample(time) : event;
+      const slot = uniforms[event.kind + 'Count'].value++;
+      uniforms[event.kind + 's'].value[slot].set(x, z, radius, strength);
       const label = labels.current[index];
       if (label) {
         point.set(x, terrainHeight(x, z) + .5, z).project(camera);
@@ -56,8 +55,10 @@ export default function ThreatLayer({ material, labels, selectedId, elapsed, pro
         label.style.transform = `translate(${labelX}px, ${labelY}px) translate(-50%, -50%)`;
       }
       if (event.kind !== 'storm') return;
-      dust.current.material.opacity = strength * .66;
-      const buffer = dust.current.geometry.attributes.position;
+      const cloud = dust.current.get(event.id);
+      if (!cloud) return;
+      cloud.material.opacity = strength * .66;
+      const buffer = cloud.geometry.attributes.position;
       for (let i = 0; i < count; i++) {
         const phase = (i * .618 + time * .13) % 1;
         const cross = Math.sin(i * 17.1) * .82;
@@ -70,8 +71,18 @@ export default function ThreatLayer({ material, labels, selectedId, elapsed, pro
     });
   });
 
+  return events.filter(event => event.kind === 'storm').map(event => (
+    <Dust key={event.id} id={event.id} clouds={dust} />
+  ));
+}
+
+function Dust({ id, clouds }) {
+  const positions = useMemo(() => new Float32Array(count * 3), []);
   return (
-    <points ref={dust} frustumCulled={false}>
+    <points ref={node => {
+      if (node) clouds.current.set(id, node);
+      else clouds.current.delete(id);
+    }} frustumCulled={false}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
