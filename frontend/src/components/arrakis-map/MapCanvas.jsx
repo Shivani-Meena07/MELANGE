@@ -62,8 +62,6 @@ export default function MapCanvas() {
     >
       <ContextMonitor onLoss={() => setAvailable(false)} />
       <CameraControls />
-      <hemisphereLight args={['#ffe0af', '#643621', 0.8]} />
-      <directionalLight position={[-14, 6, -6]} color="#ffd399" intensity={3.2} />
       <SectorSurface />
     </Canvas>
   );
