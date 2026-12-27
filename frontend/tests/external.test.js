@@ -43,3 +43,33 @@ test('shields and missions join by identity, retain zero values and clear on rem
   }
   assert.equal(normalizeFleet(sites, [crawler], [], [])[0].mission, undefined);
 });
+
+import { buildFields } from '../src/components/arrakis-map/overlays/fields.js';
+import { focusTarget } from '../src/components/arrakis-map/camera.js';
+import { terrainHeight } from '../src/components/arrakis-map/terrain/terrain.js';
+import { demoSites } from '../src/components/arrakis-map/data/demo.js';
+
+test('replacement and empty snapshots clear both fields in place', () => {
+  const initial = buildFields(demoSites);
+  const replacement = buildFields(sites, initial);
+  assert.equal(replacement.risk, initial.risk);
+  assert.equal(replacement.resources, initial.resources);
+  assert.ok(initial.risk.every(v => !v));
+  buildFields(demoSites, initial);
+  assert.ok(initial.resources.some(Boolean));
+  buildFields([], initial);
+  assert.ok(initial.resources.every(v => !v));
+  assert.ok(initial.risk.every(v => !v));
+});
+
+test('focus brings outer sites into view on mobile and desktop', () => {
+  for (const size of [{width: 330, height: 307}, {width: 506, height: 428}]) {
+    const scale = Math.max(size.width / 64, size.height / 36);
+    for (const site of [...demoSites, {x: -48, z: 40}, {x: 48, z: -40}]) {
+      const h = terrainHeight(site.x, site.z);
+      const {x,z,zoom} = focusTarget(site,h,size,scale);
+      assert.ok(Math.abs(x-site.x)*zoom <= size.width/2-10);
+      assert.ok(Math.abs((site.z-z)*64-(h+1)*52)*zoom/Math.hypot(64,52) <= size.height/2-10);
+    }
+  }
+});

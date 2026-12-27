@@ -5,11 +5,11 @@ import { vertexShader, fragmentShader } from './terrain/material.js';
 
 import { useFrame, useThree } from '@react-three/fiber';
 import { useReducedMotion } from 'framer-motion';
-import { fields } from './overlays/fields.js';
+import { buildFields } from './overlays/fields.js';
 
 const filters = ['resource-rich', 'risk-zones', 'active-sites', 'restricted'];
 
-export default function SectorSurface({ activeFilters, material }) {
+export default function SectorSurface({ activeFilters, material, sites }) {
   const invalidate = useThree(state => state.invalidate);
   const reduced = useReducedMotion();
   const target = useMemo(
@@ -43,6 +43,7 @@ export default function SectorSurface({ activeFilters, material }) {
     }
   });
 
+  const fields = useMemo(() => buildFields([]), []);
   const surface = useRef();
   useLayoutEffect(() => {
     const geometry = surface.current;
@@ -55,7 +56,15 @@ export default function SectorSurface({ activeFilters, material }) {
     geometry.setAttribute('riskField', new BufferAttribute(fields.risk, 3));
     geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
-  }, []);
+  }, [fields]);
+
+  useLayoutEffect(() => {
+    buildFields(sites, fields);
+    const attributes = surface.current.attributes;
+    attributes.resourceField.needsUpdate = true;
+    attributes.riskField.needsUpdate = true;
+    invalidate();
+  }, [sites, fields, invalidate]);
 
   return (
     <mesh rotation-x={-Math.PI / 2}>

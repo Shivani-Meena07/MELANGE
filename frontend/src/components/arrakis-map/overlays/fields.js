@@ -1,12 +1,11 @@
-import { mockLocations } from '../data/mockLocations.js';
 import { columns, rows, step } from '../terrain/terrain.js';
 
 // Bake only the neighbourhood of each site. These are display footprints
 // for simulated readings, independent of any future threat prediction service.
-export function buildFields(sites) {
+export function buildFields(sites, target) {
   const count = (columns + 1) * (rows + 1);
-  const resources = new Float32Array(count * 3);
-  const risk = new Float32Array(count * 3);
+  const resources = target?.resources.fill(0) ?? new Float32Array(count * 3);
+  const risk = target?.risk.fill(0) ?? new Float32Array(count * 3);
   for (const site of sites) {
     const { x, z, siteStatus, resourcePotential, environmentalRiskLevel } = site;
     const cx = columns / 2 + x / step;
@@ -33,11 +32,9 @@ export function buildFields(sites) {
         if (siteStatus === 'Restricted') {
           resources[k + 2] = Math.max(resources[k + 2], 1 - distance / 4.6);
         }
-        risk[k + band] = Math.max(risk[k + band], 1 - distance / (3.4 + band * .65));
+        if (Number.isFinite(environmentalRiskLevel)) risk[k + band] = Math.max(risk[k + band], 1 - distance / (3.4 + band * .65));
       }
     }
   }
   return { resources, risk };
 }
-
-export const fields = buildFields(mockLocations);

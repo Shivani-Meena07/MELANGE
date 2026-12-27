@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fields } from '../src/components/arrakis-map/overlays/fields.js';
+import { buildFields } from '../src/components/arrakis-map/overlays/fields.js';
 import { mockLocations } from '../src/components/arrakis-map/data/mockLocations.js';
 import { columns, rows, step } from '../src/components/arrakis-map/terrain/terrain.js';
+
+const fields = buildFields(mockLocations);
 
 test('overlay centres match the simulated locations and panel risk labels', () => {
   for (const site of mockLocations) {
