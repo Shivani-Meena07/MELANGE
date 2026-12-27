@@ -905,7 +905,11 @@
 
   .arrakis-workspace {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(370px, 52vh) auto;
+    grid-template-rows: auto auto;
+  }
+
+  .arrakis-map-column {
+    grid-template-rows: max(350px, 42vh) auto;
   }
 
   .arrakis-location-panel {
