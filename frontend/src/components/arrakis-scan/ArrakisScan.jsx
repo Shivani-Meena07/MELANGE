@@ -1,5 +1,5 @@
 import { adaptSiteMetadata } from '../arrakis-map/data/siteAdapter.js';
-import { mockLocations } from '../arrakis-map/data/mockLocations.js';
+import { demoSites } from '../arrakis-map/data/demo.js';
 import React, { useEffect, useState } from 'react';
 import ArrakisGlyph from './ArrakisGlyph.jsx';
 import ArrakisMap from '../arrakis-map/ArrakisMap.jsx';
@@ -7,7 +7,6 @@ import MapSection from './MapSection.jsx';
 import SelectedLocationPanel from './SelectedLocationPanel.jsx';
 import {
   DEFAULT_ACTIVE_FILTERS,
-  DEMO_DATA_NOTICE,
   MAP_FILTERS,
   MAP_LEGEND_ITEMS,
   RESOURCE_STATS,
@@ -217,22 +216,20 @@ export default function ArrakisScan({ onBack, onProceed }) {
     });
   };
 
-const dynamicStats = RESOURCE_STATS.map((stat) => {
-  if (stat.id === 'mapped') {
-    return {
-      ...stat,
-      value: String(apiError || loading ? mockLocations.length : sites.length),
-    };
-  }
-
-  return stat;
-});
-
-const dataNotice = apiError
-  ? 'DATABASE OFFLINE · SIMULATED DATA'
-  : loading
-    ? 'CONNECTING TO ARRAKIS DATABASE...'
-    : `LIVE DATABASE · ${regions.length} REGIONS · ${DEMO_DATA_NOTICE}`;
+  // The map is in explicit demo mode. Keep its totals tied to the displayed sites.
+  const counts = {
+    mapped: demoSites.length,
+    potential: demoSites.filter(site => site.resourcePotential >= 80).length,
+    active: demoSites.filter(site => site.siteStatus === 'Active').length,
+    restricted: demoSites.filter(site => site.siteStatus === 'Restricted' ||
+      site.environmentalRiskLevel >= 67).length,
+  };
+  const dynamicStats = RESOURCE_STATS.map(stat => ({ ...stat, value: String(counts[stat.id]) }));
+  const dataNotice = apiError
+    ? 'DATABASE OFFLINE · SIMULATED DATA'
+    : loading
+      ? 'CONNECTING TO ARRAKIS DATABASE...'
+      : `DB · ${regions.length} REGIONS · ${sites.length} SITES · SIMULATED MAP`;
 
   return (
     <main className="arrakis-scan" aria-label="Arrakis Scan resource mapping">

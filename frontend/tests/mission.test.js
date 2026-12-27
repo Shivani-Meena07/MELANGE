@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fleet, cycle, travel, route } from '../src/components/arrakis-map/machinery/routes.js';
-import { sampleMission } from '../src/components/arrakis-map/shields/mission.js';
+import { fleet, cycle, travel, route } from '../src/components/arrakis-map/data/demo/routes.js';
+import { sampleMission } from '../src/components/arrakis-map/data/demo/mission.js';
 
 test('shield follows each crawler through service stops and simulated contact', () => {
   let impacts = 0;

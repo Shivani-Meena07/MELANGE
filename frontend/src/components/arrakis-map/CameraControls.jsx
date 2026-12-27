@@ -10,6 +10,8 @@ export default function CameraControls({ sites, onReady }) {
   const register = useContext(CameraContext);
   const controls = useRef();
   const latest = useRef();
+  const ready = useRef(onReady);
+  useLayoutEffect(() => { ready.current = onReady; }, [onReady]);
   const previousScale = useRef(1);
   const scale = Math.max(size.width / 64, size.height / 36);
 
@@ -68,12 +70,12 @@ export default function CameraControls({ sites, onReady }) {
       resetCamera: () => move(0),
     };
     register?.({ adjust: move });
-    onReady?.(api);
+    ready.current?.(api);
     return () => {
       register?.(null);
-      onReady?.(null);
+      ready.current?.(null);
     };
-  }, [camera, invalidate, register, onReady]);
+  }, [camera, invalidate, register]);
 
   return <MapControls ref={controls} enableRotate={false} enableDamping={false}
     screenSpacePanning={false} minZoom={scale} maxZoom={scale * 4} onChange={constrain} />;

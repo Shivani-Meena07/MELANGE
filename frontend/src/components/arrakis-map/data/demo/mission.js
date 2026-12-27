@@ -1,5 +1,5 @@
-import { cycle, travel, route, fleet } from '../machinery/routes.js';
-import { events, sampleEvent } from '../threats/events.js';
+import { cycle, travel, route, fleet } from './routes.js';
+import { events, sampleEvent } from './events.js';
 
 const clamp = value => Math.max(0, Math.min(1, value));
 

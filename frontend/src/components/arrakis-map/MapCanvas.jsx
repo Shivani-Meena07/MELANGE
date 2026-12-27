@@ -68,7 +68,7 @@ export default function MapCanvas({ sites, fleet, events, demoMode, onReady, act
         {machines && <ShieldLayer fleet={fleet} frames={frames} elapsed={elapsed} selectedId={selectedId} readout={readout} />}
       </Canvas>
       {risks && <ThreatLabels events={events} labels={labels} />}
-      {machines && fleet.some(site => site.id === selectedId) && (
+      {machines && fleet.some(unit => unit.siteId === selectedId) && (
         <div key={selectedId} ref={readout} className="sector-mission" />
       )}
       <SiteButtons sites={sites} buttons={buttons} selectedId={selectedId} onSelect={onSelect} />

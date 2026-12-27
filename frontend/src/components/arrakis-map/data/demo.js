@@ -1,7 +1,7 @@
 import { mockLocations } from './mockLocations.js';
-import { fleet, route } from '../machinery/routes.js';
-import { events, sampleEvent } from '../threats/events.js';
-import { sampleMission } from '../shields/mission.js';
+import { fleet, route } from './demo/routes.js';
+import { events, sampleEvent } from './demo/events.js';
+import { sampleMission } from './demo/mission.js';
 
 // Only this provider supplies scripted operations to the scene.
 export const demoSites = mockLocations;

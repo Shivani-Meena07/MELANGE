@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { events, sampleEvent } from '../src/components/arrakis-map/threats/events.js';
+import { events, sampleEvent } from '../src/components/arrakis-map/data/demo/events.js';
 
 for (const event of events) {
   test(`${event.id} follows the scripted path, resolves and replays`, () => {

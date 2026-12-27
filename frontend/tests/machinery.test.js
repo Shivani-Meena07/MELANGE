@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cycle, fleet, groundPose, route } from '../src/components/arrakis-map/machinery/routes.js';
+import { groundPose } from '../src/components/arrakis-map/machinery/groundPose.js';
+import { cycle, fleet, route } from '../src/components/arrakis-map/data/demo/routes.js';
 import { createRig, drawCrawler } from '../src/components/arrakis-map/machinery/crawler.js';
 
 test('fleet completes continuous routes with service stops and bounded relief', () => {

@@ -1,5 +1,4 @@
-import { mockLocations } from '../data/mockLocations.js';
-export { groundPose } from './groundPose.js';
+import { mockLocations } from '../mockLocations.js';
 
 export const fleet = mockLocations.filter(site => site.siteStatus === 'Active');
 export const cycle = 42;

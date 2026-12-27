@@ -1,7 +1,8 @@
 import { createNoise2D } from 'simplex-noise';
 
-export const columns = 288;
-export const rows = 240;
+// Continue the dunes beyond the navigable sector to frame boundary sites.
+export const columns = 312;
+export const rows = 300;
 export const step = 1 / 3;
 const stride = columns + 1;
 const clamp = x => Math.max(0, Math.min(1, x));
