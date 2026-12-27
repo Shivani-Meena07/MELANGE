@@ -6,6 +6,7 @@ from pydantic import (AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Fie
                       StrictBool, StrictFloat, StrictInt)
 
 from src.threat_engine.schemas import ThreatKind
+from src.threat_engine.presentation import DEFAULT_REFERENCE_M
 
 
 def _timestamp(value):
@@ -126,6 +127,22 @@ class Simulation(Input):
 
 class RegionalSimulation(Input):
     sites: list[Simulation] = Field(min_length=1)
+
+
+class DashboardInput(RegionalSimulation):
+    selected_site_id: Identifier | None = None
+    selected_region_id: Identifier | None = None
+    visibility_reference_m: Annotated[StrictFloat, Field(gt=0)] = DEFAULT_REFERENCE_M
+    known_map_site_ids: frozenset[Identifier] = frozenset()
+
+
+class DashboardResult(BaseModel):
+    status: Literal["success"] = "success"
+    saved_to_database: Literal[False] = False
+    data_source: Literal["request_payload", "fictional_simulation"]
+    label: str | None = None
+    dashboard: dict[str, object]
+    map: dict[str, object]
 
 
 class Scenario(BaseModel):

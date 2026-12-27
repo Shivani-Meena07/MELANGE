@@ -1,13 +1,13 @@
 """Non-persistent threat simulations. No shared app or database imports."""
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
 
-from src.threat_engine import demo, regional, service
+from src.threat_engine import demo, presentation, regional, service
 
 from .adapters import snapshot
-from .models import Catalog, RegionalSimulation, Result, Scenario, Simulation
+from .models import Catalog, DashboardInput, DashboardResult, RegionalSimulation, Result, Scenario, Simulation
 
 
 class SimulationRoute(APIRoute):
@@ -89,3 +89,31 @@ def regional_demo():
     result = regional.assess(demo.regional_snapshots())
     return Result(data_source="fictional_simulation", scenario_id="five-regions",
                   label=demo.REGIONAL_LABEL, assessment=service.to_data(result))
+
+
+def _dashboard(sites, source, label=None, **options):
+    try:
+        batch = regional.assess(sites)
+        return DashboardResult(data_source=source, label=label, **presentation.project(batch, **options))
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+    except OverflowError as exc:
+        raise HTTPException(422, detail="Simulation value outside supported range") from exc
+
+
+@router.get("/dashboard/demo", response_model=DashboardResult)
+def dashboard_demo(selected_site_id: str | None = None, selected_region_id: str | None = None,
+                   visibility_reference_m: float = Query(presentation.DEFAULT_REFERENCE_M, gt=0, allow_inf_nan=False)):
+    """Project the fictional five-region snapshot without assuming any map associations."""
+    return _dashboard(demo.regional_snapshots(), "fictional_simulation", demo.REGIONAL_LABEL,
+                      selected_site_id=selected_site_id, selected_region_id=selected_region_id,
+                      visibility_reference_m=visibility_reference_m)
+
+
+@router.post("/dashboard", response_model=DashboardResult)
+def dashboard(payload: DashboardInput):
+    """Run one regional assessment and project the selected site and all map risk updates."""
+    return _dashboard((snapshot(s) for s in payload.sites), "request_payload",
+                      selected_site_id=payload.selected_site_id, selected_region_id=payload.selected_region_id,
+                      visibility_reference_m=payload.visibility_reference_m,
+                      known_map_site_ids=payload.known_map_site_ids)

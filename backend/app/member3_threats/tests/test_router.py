@@ -135,7 +135,7 @@ class RouterTests(unittest.TestCase):
         paths = self.client.get("/openapi.json").json()["paths"]
         self.assertEqual(set(paths), {BASE + part for part in
                          ("/simulate", "/scenarios", "/scenarios/{scenario_id}",
-                          "/regions/simulate", "/regions/demo")})
+                          "/regions/simulate", "/regions/demo", "/dashboard", "/dashboard/demo")})
         self.assertIn("422", paths[BASE + "/simulate"]["post"]["responses"])
         self.assertIn("404", paths[BASE + "/scenarios/{scenario_id}"]["get"]["responses"])
         self.assertIn("Swagger UI", self.client.get("/docs").text)
@@ -169,3 +169,29 @@ class RouterTests(unittest.TestCase):
                       [dict(a, site_id="wrong")], [dict(a, region_id="wrong")]):
             result = self.client.post(BASE + "/regions/simulate", json={"sites": sites})
             self.assertEqual(result.status_code, 422)
+
+    def test_dashboard_demo(self):
+        url = BASE + "/dashboard/demo"
+        data = self.client.get(url, params={"selected_region_id": "EB"}).json()
+        self.assertFalse(data["saved_to_database"])
+        self.assertIn("provisional", data["label"])
+        self.assertEqual(data["dashboard"]["forecast"]["arrivalLabel"], "30m")
+        self.assertEqual(len(data["map"]["unresolvedSiteIds"]), 5)
+        self.assertEqual(self.client.get(url, params={"selected_site_id": "absent"}).status_code, 422)
+
+    def test_dashboard_post(self):
+        body = {"sites": [payload("depleted")], "selected_site_id": "DEMO-A",
+                "known_map_site_ids": ["DEMO-A"], "visibility_reference_m": 1200}
+        result = self.client.post(BASE + "/dashboard", json=body)
+        self.assertEqual(result.status_code, 200)
+        data = result.json()
+        self.assertEqual(data["map"]["unresolvedSiteIds"], [])
+        self.assertEqual(data["dashboard"]["chartScale"]["visibilityReferenceM"], 1200)
+        self.assertEqual(data["dashboard"]["operationalImpact"]["shielded"]["lost_tonnes"], 80)
+        self.assertIsNone(data["dashboard"]["alerts"][0]["status"])
+
+    def test_dashboard_validation(self):
+        body = {"sites": [payload()]}
+        for change in (dict(sites=[]), dict(selected_region_id="EB"),
+                       dict(visibility_reference_m=0), dict(known_map_site_ids=[" "])):
+            self.assertEqual(self.client.post(BASE + "/dashboard", json=body | change).status_code, 422)
