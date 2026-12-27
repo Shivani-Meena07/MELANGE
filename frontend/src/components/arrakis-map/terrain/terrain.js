@@ -1,8 +1,8 @@
 import { createNoise2D } from 'simplex-noise';
 
-export const columns = 384;
-export const rows = 320;
-export const step = 0.25;
+export const columns = 288;
+export const rows = 240;
+export const step = 1 / 3;
 const stride = columns + 1;
 const clamp = x => Math.max(0, Math.min(1, x));
 

@@ -28,8 +28,7 @@ function Shield({ site, index, elapsed, readout }) {
     u.bearing.value = bearing;
     if (readout?.current) {
       const text = [
-        `${site.id} · ${status}`,
-        `Shield ${Math.round(energy * 100)}% · ${impact > .1 ? 'Impact' : activation > 0 ? 'On' : 'Standby'}`,
+        `${site.id} · ${status} · Shield ${Math.round(energy * 100)}% · ${impact > .1 ? 'Impact' : activation > 0 ? 'On' : 'Standby'}`,
         `Load ${Math.round(load * 100)}% · Seam ${reserve.toFixed(1)}%`,
       ].join('\n');
       if (readout.current.textContent !== text) readout.current.textContent = text;

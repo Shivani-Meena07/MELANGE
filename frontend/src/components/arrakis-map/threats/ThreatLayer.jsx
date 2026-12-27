@@ -1,4 +1,3 @@
-import { mockLocations } from '../data/mockLocations.js';
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Vector3 } from 'three';
@@ -8,6 +7,22 @@ import './threats.css';
 
 const count = 240;
 
+// Prefer nearby gaps between site markers without measuring DOM bounds each frame.
+function warningRow(top, left, height, sites, selectedId) {
+  for (const offset of [-26, 26, -48, 48, -64, 64]) {
+    const y = top + offset;
+    if (y < 11 || y > height - 12) continue;
+    const blocked = sites.some(site => {
+      if (!site) return false;
+      const selected = site.id === selectedId;
+      return Math.abs(site.left - left) < (selected ? 76 : 53)
+        && Math.abs(site.top - y) < (selected ? 49 : 20);
+    });
+    if (!blocked) return y;
+  }
+  return top < 42 ? top + 22 : top - 26;
+}
+
 export function ThreatLabels({ labels }) {
   return events.map(({ id, kind, label }, i) => (
     <span key={id} ref={node => { labels.current[i] = node; }}
@@ -15,8 +30,7 @@ export function ThreatLabels({ labels }) {
   ));
 }
 
-export default function ThreatLayer({ material, labels, selectedId, elapsed }) {
-  const selected = mockLocations.find(site => site.id === selectedId);
+export default function ThreatLayer({ material, labels, selectedId, elapsed, projectedSites }) {
   const dust = useRef();
   const positions = useMemo(() => new Float32Array(count * 3), []);
   const point = useMemo(() => new Vector3(), []);
@@ -38,16 +52,7 @@ export default function ThreatLayer({ material, labels, selectedId, elapsed }) {
         label.style.opacity = top < 0 || top > size.height || Math.abs(point.x) > 1
           ? 0 : Math.min(1, strength * 2);
         const labelX = Math.max(46, Math.min(size.width - 46, left));
-        let labelY = top < 42 ? top + 22 : top - 26;
-        if (selected) {
-          const { x: sx, z: sz } = selected;
-          point.set(sx, terrainHeight(sx, sz) + 1, sz).project(camera);
-          const siteX = (point.x + 1) * size.width / 2;
-          const siteY = (1 - point.y) * size.height / 2;
-          if (Math.abs(labelX - siteX) < 80 && Math.abs(labelY - siteY) < 50) {
-            labelY = siteY < 65 ? siteY + 52 : siteY - 54;
-          }
-        }
+        const labelY = warningRow(top, labelX, size.height, projectedSites.current, selectedId);
         label.style.transform = `translate(${labelX}px, ${labelY}px) translate(-50%, -50%)`;
       }
       if (event.kind !== 'storm') return;

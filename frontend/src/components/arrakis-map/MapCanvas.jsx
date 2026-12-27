@@ -92,7 +92,7 @@ function ContextMonitor({ onLoss }) {
   return null;
 }
 
-export default function MapCanvas({ activeFilters, selectedId, onSelect }) {
+export default function MapCanvas({ activeFilters, selectedId, onSelect, fallback }) {
   const risks = activeFilters.has('risk-zones');
   const machines = activeFilters.has('active-sites');
   const material = useRef();
@@ -100,11 +100,10 @@ export default function MapCanvas({ activeFilters, selectedId, onSelect }) {
   const readout = useMemo(() => ({ current: null }), [selectedId]);
   const labels = useRef([]);
   const buttons = useRef([]);
-  const [available, setAvailable] = useState(() =>
-    Boolean(document.createElement('canvas').getContext('webgl2')),
-  );
+  const projectedSites = useRef([]);
+  const [available, setAvailable] = useState(true);
 
-  if (!available) return <span role="status">Terrain unavailable · WebGL 2 required</span>;
+  if (!available) return fallback;
 
   return (
     <>
@@ -113,15 +112,16 @@ export default function MapCanvas({ activeFilters, selectedId, onSelect }) {
         camera={{ position: [0, 64, 52], near: 1, far: 200, zoom: 1 }}
         frameloop="demand"
         dpr={[1, 1.5]}
+        gl={{ antialias: false }}
       >
         <ContextMonitor onLoss={() => setAvailable(false)} />
         <CameraControls />
         {(risks || machines) && <AnimationClock elapsed={elapsed} />}
         <SectorSurface activeFilters={activeFilters} material={material} />
-        {risks && <ThreatLayer elapsed={elapsed} selectedId={selectedId} material={material} labels={labels} />}
+        <SiteLayer buttons={buttons} projectedSites={projectedSites} />
+        {risks && <ThreatLayer projectedSites={projectedSites} elapsed={elapsed} selectedId={selectedId} material={material} labels={labels} />}
         {machines && <MachineryLayer elapsed={elapsed} />}
         {machines && <ShieldLayer elapsed={elapsed} selectedId={selectedId} readout={readout} />}
-        <SiteLayer buttons={buttons} />
       </Canvas>
       {risks && <ThreatLabels labels={labels} />}
       {machines && fleet.some(site => site.id === selectedId) && (

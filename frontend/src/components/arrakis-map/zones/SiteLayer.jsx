@@ -9,8 +9,9 @@ const anchors = mockLocations.map(({ x, z }) => new Vector3(x, terrainHeight(x, 
 const colors = { Active: '#ffbd40', Restricted: '#ff6045', Surveyed: '#ffe3ad' };
 
 // One draw call for the terrain-mounted beacons. Project their tips only on rendered frames.
-export function SiteLayer({ buttons }) {
+export function SiteLayer({ buttons, projectedSites }) {
   const posts = useRef();
+  const lastView = useRef({});
   const point = useRef(new Vector3());
   useLayoutEffect(() => {
     const post = new Object3D();
@@ -26,15 +27,25 @@ export function SiteLayer({ buttons }) {
   }, []);
 
   useFrame(({ camera, size }) => {
+    // North is locked. Only pan, zoom and viewport changes affect projections.
+    const { x, z } = camera.position;
+    const view = lastView.current;
+    if (view.x === x && view.z === z && view.zoom === camera.zoom &&
+        view.width === size.width && view.height === size.height) return;
+    lastView.current = { x, z, zoom: camera.zoom, width: size.width, height: size.height };
     camera.updateMatrixWorld();
     anchors.forEach((anchor, i) => {
       const button = buttons.current[i];
       if (!button) return;
       const { x, y } = point.current.copy(anchor).project(camera);
       button.hidden = Math.abs(x) > 1 || Math.abs(y) > 1;
-      if (button.hidden) return;
+      if (button.hidden) {
+        projectedSites.current[i] = null;
+        return;
+      }
       const left = (x + 1) * size.width / 2;
       const top = (1 - y) * size.height / 2;
+      projectedSites.current[i] = { id: mockLocations[i].id, left, top };
       button.style.transform = `translate3d(${left}px, ${top}px, 0) translate(-50%, -50%)`;
       button.style.visibility = "visible";
       const offset = Math.max(30, Math.min(size.width - 30, left)) - left;
