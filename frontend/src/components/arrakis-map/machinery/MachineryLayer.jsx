@@ -9,16 +9,14 @@ import { fleet, route } from './routes.js';
 const colors = new Map();
 const particles = 22;
 
-export default function MachineryLayer() {
+export default function MachineryLayer({ elapsed }) {
   const body = useRef();
   const light = useRef();
   const dust = useRef();
-  const elapsed = useRef(0);
   const rig = useMemo(createRig, []);
   const reduced = useReducedMotion();
 
-  useFrame((_, delta) => {
-    if (!reduced) elapsed.current += Math.min(delta, .1);
+  useFrame(() => {
     const time = elapsed.current;
     const meshes = { body: body.current, light: light.current, dust: dust.current };
     const counts = { body: 0, light: 0, dust: 0 };

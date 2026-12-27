@@ -3,7 +3,7 @@ import { terrainHeight } from '../terrain/terrain.js';
 
 export const fleet = mockLocations.filter(site => site.siteStatus === 'Active');
 export const cycle = 42;
-const travel = 36;
+export const travel = 36;
 // Shorter loops on the sand beside the two escarpment sites.
 const sidings = {
   'SP-744': [4.25, -1, 2],
@@ -25,6 +25,7 @@ export function route(site, index, seconds) {
     distance: (Math.floor((seconds + index * cycle / fleet.length) / cycle) * 2 * Math.PI
       + angle) * radius,
     moving: t < travel,
+    phase: t,
   };
 }
 

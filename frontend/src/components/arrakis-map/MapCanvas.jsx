@@ -1,15 +1,20 @@
+import { fleet } from './machinery/routes.js';
+import ShieldLayer from './shields/ShieldLayer.jsx';
 import ThreatLayer, { ThreatLabels } from './threats/ThreatLayer.jsx';
 import { useReducedMotion } from 'framer-motion';
 import MachineryLayer from './machinery/MachineryLayer.jsx';
 import { SiteLayer, SiteButtons } from './zones/SiteLayer.jsx';
 import { CameraContext } from './CameraContext.js';
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { MapControls } from '@react-three/drei';
 import SectorSurface from './SectorSurface.jsx';
 
-function AnimationClock() {
+function AnimationClock({ elapsed }) {
   const reduced = useReducedMotion();
+  useFrame((_, delta) => {
+    if (!reduced) elapsed.current += Math.min(delta, .1);
+  }, -1);
   const invalidate = useThree(state => state.invalidate);
   useEffect(() => {
     invalidate();
@@ -91,6 +96,8 @@ export default function MapCanvas({ activeFilters, selectedId, onSelect }) {
   const risks = activeFilters.has('risk-zones');
   const machines = activeFilters.has('active-sites');
   const material = useRef();
+  const elapsed = useRef(4);
+  const readout = useMemo(() => ({ current: null }), [selectedId]);
   const labels = useRef([]);
   const buttons = useRef([]);
   const [available, setAvailable] = useState(() =>
@@ -109,13 +116,17 @@ export default function MapCanvas({ activeFilters, selectedId, onSelect }) {
       >
         <ContextMonitor onLoss={() => setAvailable(false)} />
         <CameraControls />
-        {(risks || machines) && <AnimationClock />}
+        {(risks || machines) && <AnimationClock elapsed={elapsed} />}
         <SectorSurface activeFilters={activeFilters} material={material} />
-        {risks && <ThreatLayer selectedId={selectedId} material={material} labels={labels} />}
-        {machines && <MachineryLayer />}
+        {risks && <ThreatLayer elapsed={elapsed} selectedId={selectedId} material={material} labels={labels} />}
+        {machines && <MachineryLayer elapsed={elapsed} />}
+        {machines && <ShieldLayer elapsed={elapsed} selectedId={selectedId} readout={readout} />}
         <SiteLayer buttons={buttons} />
       </Canvas>
       {risks && <ThreatLabels labels={labels} />}
+      {machines && fleet.some(site => site.id === selectedId) && (
+        <div key={selectedId} ref={readout} className="sector-mission" />
+      )}
       <SiteButtons buttons={buttons} selectedId={selectedId} onSelect={onSelect} />
     </>
   );

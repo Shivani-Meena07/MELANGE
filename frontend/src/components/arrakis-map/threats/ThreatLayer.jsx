@@ -1,7 +1,6 @@
 import { mockLocations } from '../data/mockLocations.js';
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useReducedMotion } from 'framer-motion';
 import { Vector3 } from 'three';
 import { events, sampleEvent } from './events.js';
 import { terrainHeight } from '../terrain/terrain.js';
@@ -16,16 +15,13 @@ export function ThreatLabels({ labels }) {
   ));
 }
 
-export default function ThreatLayer({ material, labels, selectedId }) {
+export default function ThreatLayer({ material, labels, selectedId, elapsed }) {
   const selected = mockLocations.find(site => site.id === selectedId);
-  const reduced = useReducedMotion();
-  const elapsed = useRef(0);
   const dust = useRef();
   const positions = useMemo(() => new Float32Array(count * 3), []);
   const point = useMemo(() => new Vector3(), []);
 
-  useFrame(({ camera, size }, delta) => {
-    if (!reduced) elapsed.current += Math.min(delta, .1);
+  useFrame(({ camera, size }) => {
     const time = elapsed.current;
     const uniforms = material.current.uniforms;
     uniforms.eventTime.value = time;

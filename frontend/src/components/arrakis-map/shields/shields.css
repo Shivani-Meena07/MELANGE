@@ -1,0 +1,15 @@
+.sector-mission {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  margin: 0;
+  padding: 5px 8px;
+  white-space: pre;
+  background: #110e0bdb;
+  border-right: 2px solid #76d4dc;
+  color: #b9eff3;
+  font: 10px/1.45 monospace;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.sector-mission:empty { display: none; }
