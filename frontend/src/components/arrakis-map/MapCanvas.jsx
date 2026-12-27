@@ -37,7 +37,8 @@ function ContextMonitor({ onLoss }) {
 
 export default function MapCanvas({ sites, fleet, events, demoMode, onReady, activeFilters, selectedId, onSelect, fallback }) {
   const risks = events.length > 0 && activeFilters.has('risk-zones');
-  const machines = demoMode && activeFilters.has('active-sites');
+  const machines = fleet.length > 0 && activeFilters.has('active-sites');
+  const frames = useMemo(() => ({ current: new Map() }), [demoMode, machines]);
   const material = useRef();
   const elapsed = useRef(4);
   const readout = useMemo(() => ({ current: null }), [selectedId]);
@@ -63,8 +64,8 @@ export default function MapCanvas({ sites, fleet, events, demoMode, onReady, act
         <SectorSurface sites={sites} activeFilters={activeFilters} material={material} />
         <SiteLayer sites={sites} buttons={buttons} projectedSites={projectedSites} />
         {risks && <ThreatLayer events={events} projectedSites={projectedSites} elapsed={elapsed} selectedId={selectedId} material={material} labels={labels} />}
-        {machines && <MachineryLayer elapsed={elapsed} />}
-        {machines && <ShieldLayer elapsed={elapsed} selectedId={selectedId} readout={readout} />}
+        {machines && <MachineryLayer fleet={fleet} frames={frames} elapsed={elapsed} />}
+        {machines && <ShieldLayer fleet={fleet} frames={frames} elapsed={elapsed} selectedId={selectedId} readout={readout} />}
       </Canvas>
       {risks && <ThreatLabels events={events} labels={labels} />}
       {machines && fleet.some(site => site.id === selectedId) && (

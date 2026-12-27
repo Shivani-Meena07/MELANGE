@@ -25,3 +25,8 @@
     font: 9px/1.25 monospace;
   }
 }
+.sector-mission {
+  max-width: calc(100% - 22px);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

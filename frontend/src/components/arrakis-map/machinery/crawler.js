@@ -1,5 +1,5 @@
 import { Object3D } from 'three';
-import { groundPose } from './routes.js';
+import { groundPose } from './groundPose.js';
 
 const steel = '#544339';
 const brass = '#d58b39';
@@ -7,9 +7,9 @@ const tyre = '#241f1e';
 const ivory = '#ffdf96';
 
 // Local +Z is forward. Each part is submitted to a fleet-wide instance batch.
-export function drawCrawler(pose, seconds, batch, chassis, part) {
+export function drawCrawler(pose, seconds, batch, chassis, part, ground = groundPose(pose)) {
   const { x, z, yaw, distance, moving } = pose;
-  const { base, pitch, roll, height } = groundPose(pose);
+  const { base, pitch, roll, height } = ground;
   chassis.position.set(x, base, z);
   chassis.rotation.set(pitch, yaw, roll, 'YXZ');
   chassis.updateMatrix();
@@ -24,7 +24,7 @@ export function drawCrawler(pose, seconds, batch, chassis, part) {
   }
 
   box(0, .39, 0, 1.25, .44, 2, steel);
-  box(0, .66, -.07, 1.15, .19, 1.9, brass);
+  box(0, .66, -.07, 1.15, .19, 1.9, pose.status === 'disabled' ? steel : brass);
   box(0, .82, .48, .94, .25, .57, '#332c27');
   box(0, .84, .76, .8, .12, .045, '#89b3b5');
   box(0, .98, .48, 1.02, .09, .63, ivory);
@@ -36,8 +36,12 @@ export function drawCrawler(pose, seconds, batch, chassis, part) {
     box(u, .54, 0, .39, .1, 1.8, steel);
     box(u, .48, .97, .12, .15, .75, brass);
     box(sign * .4, .82, -.76, .14, .27, .15, steel);
-    box(sign * .4, .99, -.76, .15, .08, .16,
-      moving && Math.sin(seconds * 6 + sign) > 0 ? '#fff9b1' : '#fc750c', 0, 'light');
+    const blink = Math.sin(seconds * 6 + sign) > 0;
+    const lamp = pose.status === 'disabled' ? '#272320'
+      : pose.status === 'evacuating' ? (blink ? '#ff361a' : '#720d09')
+      : pose.status === 'unloading' ? (blink ? '#9bfff5' : '#328e87')
+      : moving && blink ? '#fff9b1' : '#fc750c';
+    box(sign * .4, .99, -.76, .15, .08, .16, lamp, 0, 'light');
 
     // Independently suspended lower tread sections keep contact on uneven dunes.
     for (let i = 0; i < 10; i++) {
@@ -57,7 +61,7 @@ export function drawCrawler(pose, seconds, batch, chassis, part) {
 
   // Fluted intake drum rotates about the transverse axle.
   for (let i = 0; i < 10; i++) {
-    const a = distance / .28 + i * Math.PI / 5;
+    const a = (pose.drum ?? distance) / .28 + i * Math.PI / 5;
     box(0, .4 + .22 * Math.cos(a), 1.22 + .22 * Math.sin(a),
       1.32, .11, .17, i % 2 ? steel : brass, a);
   }

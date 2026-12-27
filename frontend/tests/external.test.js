@@ -73,3 +73,31 @@ test('focus brings outer sites into view on mobile and desktop', () => {
     }
   }
 });
+
+import { sampleUnit } from '../src/components/arrakis-map/machinery/motion.js';
+
+test('external transforms converge without extrapolation and use the shortest turn', () => {
+  const [unit] = normalizeFleet(sites, [crawler]);
+  const initial = sampleUnit({ ...unit, yaw: Math.PI - .05 }, null, 0, 0, false);
+  const next = Object.freeze({ ...unit, x: 5, yaw: -Math.PI + .05 });
+  let frame = sampleUnit(next, initial, 1, .05, false);
+  assert.ok(frame.pose.x > initial.pose.x && frame.pose.x < next.x);
+  assert.ok(Math.abs(frame.pose.yaw - Math.PI) < .05);
+  for (let i = 0; i < 100; i++) frame = sampleUnit(next, frame, i, .05, false);
+  assert.ok(Math.abs(frame.pose.x - next.x) < .00001);
+  assert.equal(sampleUnit(next, initial, 0, .05, true).pose.x, next.x);
+});
+
+test('all six operating states change presentation without applying mission decisions', () => {
+  let prev;
+  for (const status of ['moving','harvesting','evacuating','idle','unloading','disabled']) {
+    const [unit] = normalizeFleet(sites, [{ ...crawler, status }]);
+    const frame = sampleUnit(unit, prev, 2, .05, false);
+    assert.equal(frame.pose.status, status);
+    assert.equal(frame.pose.moving, ['moving','harvesting','evacuating'].includes(status));
+    assert.equal(frame.pose.drum > (prev?.pose.drum ?? 0), status === 'harvesting');
+    assert.equal(frame.mission, undefined);
+    assert.equal(frame.shield, undefined);
+    prev = frame;
+  }
+});

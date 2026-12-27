@@ -4,19 +4,19 @@ import { useReducedMotion } from 'framer-motion';
 import { Color } from 'three';
 import { terrainHeight } from '../terrain/terrain.js';
 import { createRig, drawCrawler } from './crawler.js';
-import { fleet, route } from './routes.js';
+import { sampleUnit } from './motion.js';
 
 const colors = new Map();
 const particles = 22;
 
-export default function MachineryLayer({ elapsed }) {
+export default function MachineryLayer({ fleet, frames, elapsed }) {
   const body = useRef();
   const light = useRef();
   const dust = useRef();
   const rig = useMemo(createRig, []);
   const reduced = useReducedMotion();
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     const time = elapsed.current;
     const meshes = { body: body.current, light: light.current, dust: dust.current };
     const counts = { body: 0, light: 0, dust: 0 };
@@ -30,14 +30,17 @@ export default function MachineryLayer({ elapsed }) {
       }
     }
 
-    fleet.forEach((site, index) => {
-      const pose = route(site, index, time);
-      drawCrawler(pose, time, batch, rig.chassis, rig.part);
+    const next = new Map();
+    fleet.forEach(unit => {
+      const frame = sampleUnit(unit, frames.current.get(unit.id), time, Math.min(.1, delta), reduced);
+      next.set(unit.id, frame);
+      const { pose, ground } = frame;
+      drawCrawler(pose, time, batch, rig.chassis, rig.part, ground);
       if (reduced) return;
       for (let i = 0; i < particles; i++) {
         const age = (time / 2 + i / particles) % 1;
         if (time < age * 2) continue;
-        const source = route(site, index, time - age * 2);
+        const source = unit.history ? unit.history(time - age * 2) : pose;
         if (!source.moving) continue;
         const drift = Math.sin(i * 71) * (.42 + age * .68);
         const x = source.x - Math.sin(source.yaw) + Math.cos(source.yaw) * drift + age * .8;
@@ -49,12 +52,13 @@ export default function MachineryLayer({ elapsed }) {
         batch('dust', rig.part.matrix);
       }
     });
+    frames.current = next;
     for (const [key, mesh] of Object.entries(meshes)) {
       mesh.count = counts[key];
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
-  });
+  }, -0.5);
 
   return (
     <>
