@@ -1,6 +1,7 @@
 """Reproducible fictional MELANGE scenarios. No real telemetry or actions."""
 
 import argparse
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 from . import impact, sandworm, service, shield
@@ -8,6 +9,31 @@ from .schemas import EnvironmentalReading, ShieldSpecification
 
 SCENARIOS = ("normal", "approaching", "protected", "depleted", "worm", "simultaneous", "missing")
 LABEL = "Fictional MELANGE simulation. All inputs are synthetic."
+REGIONAL_LABEL = f"{LABEL} All demonstration site IDs are provisional."
+
+
+def regional_snapshots() -> tuple[service.Snapshot, ...]:
+    """Fictional regional inputs only. All site IDs are provisional."""
+    from .history import REGIONS
+
+    scenarios = {"ND": "simultaneous", "EB": "approaching", "CB": "protected",
+                 "SR": "worm", "WE": "normal"}
+    sites = []
+    for region in REGIONS:
+        key = region.region_id
+        site = f"PROVISIONAL-{key}-1"
+        base = snapshot(scenarios[key])
+        op = replace(base.operations[0], operation_id=f"DEMO-OP-{key}", site_id=site,
+                     region_id=key, personnel_ids=frozenset(f"{key}-P{i}" for i in range(4)),
+                     harvester_ids=frozenset(f"{key}-H{i}" for i in range(2)))
+        spec = replace(base.device.spec, site_id=site, shield_id=f"DEMO-S-{key}")
+        sites.append(replace(
+            base, region_id=key, site_id=site, operations=(op,),
+            weather=tuple(replace(r, region_id=key) for r in base.weather),
+            signals=tuple(replace(r, region_id=key) for r in base.signals),
+            device=replace(base.device, spec=spec),
+            storm_minutes=60 if key == "EB" else base.storm_minutes))
+    return tuple(sites)
 
 
 def snapshot(name: str) -> service.Snapshot:

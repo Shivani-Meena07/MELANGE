@@ -26,6 +26,8 @@ The working directory matters because the adapter imports src.threat_engine.
 | GET /api/threats/scenarios | Fictional label and scenarios with id, name and description |
 | GET /api/threats/scenarios/{scenario_id} | Run the selected Phase 8 demo, or 404 for an unknown ID |
 | POST /api/threats/simulate | Assess one caller-supplied snapshot, or 422 for invalid input |
+| POST /api/threats/regions/simulate | Assess a synchronized batch of site snapshots |
+| GET /api/threats/regions/demo | Run the fictional five-region demo with provisional site IDs |
 
 Scenario IDs are normal, approaching, protected, depleted, worm, simultaneous
 and missing. The CLI option all is not an individual scenario ID.
@@ -107,6 +109,28 @@ is inferred.
 * The router owns its /api/threats prefix. Future registration should include
   app.member3_threats.router.router once without another prefix. Member 4's
   persistent endpoints are separate. No shared registration is included here.
+
+## Regional requests
+
+The POST body is an object with a required nonempty `sites` array. Each entry
+uses the complete single-site simulation contract above. For example, with
+two validated single-site request objects in PowerShell:
+
+```powershell
+$batch = @{ sites = @($siteA, $siteB) } | ConvertTo-Json -Depth 20
+Invoke-RestMethod "$base/regions/simulate" -Method Post -ContentType "application/json" -Body $batch
+$regional = Invoke-RestMethod "$base/regions/demo"
+$regional.assessment.summary
+```
+
+Use a common UTC instant, unique site IDs and distinct operation IDs across
+sites. Invalid batches return 422 without partial results. Both routes return
+the same non-persistent envelope as the single-site routes. The regional
+assessment includes as_of, assumptions, regions and summary. Each region
+contains region_id, sites and its own summary. Site assessments retain all
+original Phase 8 fields. See ../../src/threat_engine/REGIONAL.md for ranking,
+coverage, maximum risk indices and null totals. The regional demo is separate
+from the seven single-site scenarios. No database or stored history is used.
 
 ## Tests
 

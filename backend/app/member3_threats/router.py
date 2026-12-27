@@ -4,10 +4,10 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
 
-from src.threat_engine import demo, service
+from src.threat_engine import demo, regional, service
 
 from .adapters import snapshot
-from .models import Catalog, Result, Scenario, Simulation
+from .models import Catalog, RegionalSimulation, Result, Scenario, Simulation
 
 
 class SimulationRoute(APIRoute):
@@ -69,3 +69,23 @@ def scenario(scenario_id: str):
     result = demo.run(scenario_id)
     return Result(data_source="fictional_simulation", scenario_id=scenario_id,
                   label=result["label"], assessment=service.to_data(result["assessment"]))
+
+
+@router.post("/regions/simulate", response_model=Result)
+def simulate_regions(payload: RegionalSimulation):
+    """Evaluate distinct sites at one common simulation instant."""
+    try:
+        result = regional.assess(snapshot(site) for site in payload.sites)
+        return Result(data_source="request_payload", assessment=service.to_data(result))
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+    except OverflowError as exc:
+        raise HTTPException(422, detail="Simulation value outside supported range") from exc
+
+
+@router.get("/regions/demo", response_model=Result)
+def regional_demo():
+    """Run five fictional regional scenarios using provisional site IDs."""
+    result = regional.assess(demo.regional_snapshots())
+    return Result(data_source="fictional_simulation", scenario_id="five-regions",
+                  label=demo.REGIONAL_LABEL, assessment=service.to_data(result))

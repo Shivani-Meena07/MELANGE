@@ -4,7 +4,7 @@ import unittest
 from fastapi.testclient import TestClient
 
 from app.member3_threats.dev_app import app
-from src.threat_engine import demo, service
+from src.threat_engine import demo, regional, service
 
 BASE = "/api/threats"
 
@@ -134,7 +134,38 @@ class RouterTests(unittest.TestCase):
     def test_openapi_and_swagger(self):
         paths = self.client.get("/openapi.json").json()["paths"]
         self.assertEqual(set(paths), {BASE + part for part in
-                         ("/simulate", "/scenarios", "/scenarios/{scenario_id}")})
+                         ("/simulate", "/scenarios", "/scenarios/{scenario_id}",
+                          "/regions/simulate", "/regions/demo")})
         self.assertIn("422", paths[BASE + "/simulate"]["post"]["responses"])
         self.assertIn("404", paths[BASE + "/scenarios/{scenario_id}"]["get"]["responses"])
         self.assertIn("Swagger UI", self.client.get("/docs").text)
+
+    def test_regional_demo(self):
+        result = self.client.get(BASE + "/regions/demo")
+        self.assertEqual(result.status_code, 200)
+        body = result.json()
+        self.assertIn("provisional", body["label"])
+        self.assertFalse(body["saved_to_database"])
+        expected = regional.assess(demo.regional_snapshots())
+        self.assertEqual(body["assessment"], service.to_data(expected))
+        json.dumps(body, allow_nan=False)
+
+    def test_regional_post(self):
+        a, b = payload("simultaneous"), payload("protected")
+        b["site_id"] = b["shield"]["site_id"] = b["operations"][0]["site_id"] = "DEMO-B"
+        b["operations"][0]["operation_id"] = "DEMO-Y"
+        b["shield"]["shield_id"] = "DEMO-S2"
+        result = self.client.post(BASE + "/regions/simulate", json={"sites": [a, b]})
+        self.assertEqual(result.status_code, 200)
+        data = result.json()["assessment"]
+        self.assertEqual(len(data["regions"][0]["sites"]), 2)
+        self.assertEqual(data["summary"]["avoided_tonnes"], 120)
+        self.assertIsNone(data["summary"]["unshielded"]["personnel_exposed"])
+        self.assertEqual(len(data["summary"]["alerts"]), 3)
+
+    def test_regional_invalid_requests(self):
+        a = payload()
+        for sites in ([], [a, a], [dict(a, signals=[])], [dict(a, as_of="not-a-date")],
+                      [dict(a, site_id="wrong")], [dict(a, region_id="wrong")]):
+            result = self.client.post(BASE + "/regions/simulate", json={"sites": sites})
+            self.assertEqual(result.status_code, 422)

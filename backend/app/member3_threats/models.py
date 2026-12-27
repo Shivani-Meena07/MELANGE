@@ -124,6 +124,10 @@ class Simulation(Input):
     disruption: Disruption = Field(default_factory=Disruption)
 
 
+class RegionalSimulation(Input):
+    sites: list[Simulation] = Field(min_length=1)
+
+
 class Scenario(BaseModel):
     id: str
     name: str
