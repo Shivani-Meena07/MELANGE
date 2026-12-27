@@ -1,0 +1,70 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
+import { MapControls } from '@react-three/drei';
+import SectorSurface from './SectorSurface.jsx';
+
+function CameraControls() {
+  const size = useThree(state => state.size);
+  const scale = Math.max(size.width / 64, size.height / 36);
+
+  const camera = useThree(state => state.camera);
+  const previousScale = useRef(1);
+  const controls = useRef(null);
+
+  useLayoutEffect(() => {
+    camera.zoom *= scale / previousScale.current;
+    previousScale.current = scale;
+    camera.updateProjectionMatrix();
+  }, [camera, scale]);
+
+  return (
+    <MapControls
+      ref={controls}
+      enableRotate={false}
+      enableDamping={false}
+      screenSpacePanning={false}
+      minZoom={scale}
+      maxZoom={scale * 4}
+      onChange={() => {
+        const { target, object } = controls.current;
+        for (const axis of ['x', 'z']) {
+          const bounded = Math.max(-12, Math.min(12, target[axis]));
+          object.position[axis] += bounded - target[axis];
+          target[axis] = bounded;
+        }
+      }}
+    />
+  );
+}
+
+function ContextMonitor({ onLoss }) {
+  const canvas = useThree(state => state.gl.domElement);
+  useEffect(() => {
+    canvas.addEventListener('webglcontextlost', onLoss);
+    return () => canvas.removeEventListener('webglcontextlost', onLoss);
+  }, [canvas, onLoss]);
+  return null;
+}
+
+export default function MapCanvas() {
+  const [available, setAvailable] = useState(() =>
+    Boolean(document.createElement('canvas').getContext('webgl2')),
+  );
+
+  if (!available) return <span role="status">Terrain unavailable · WebGL 2 required</span>;
+
+  return (
+    <Canvas
+      orthographic
+      camera={{ position: [0, 64, 52], near: 1, far: 200, zoom: 1 }}
+      frameloop="demand"
+      dpr={[1, 1.5]}
+    >
+      <ContextMonitor onLoss={() => setAvailable(false)} />
+      <CameraControls />
+      <hemisphereLight args={['#ffe0af', '#643621', 0.8]} />
+      <directionalLight position={[-14, 6, -6]} color="#ffd399" intensity={3.2} />
+      <SectorSurface />
+    </Canvas>
+  );
+}

@@ -1,0 +1,20 @@
+.arrakis-terrain {
+  position: absolute;
+  inset: 9px;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  color: #e6c18b;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+}
+
+.arrakis-terrain canvas {
+  cursor: grab;
+  touch-action: none;
+}
+
+.arrakis-terrain canvas:active {
+  cursor: grabbing;
+}

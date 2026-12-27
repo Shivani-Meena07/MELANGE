@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ArrakisGlyph from './ArrakisGlyph.jsx';
+import ArrakisMap from '../arrakis-map/ArrakisMap.jsx';
 import MapSection from './MapSection.jsx';
 import SelectedLocationPanel from './SelectedLocationPanel.jsx';
 import {
@@ -243,7 +244,9 @@ const dataNotice = apiError
 
         <div className="arrakis-workspace">
           <div className="arrakis-map-column">
-            <MapSection />
+            <MapSection>
+              <ArrakisMap />
+            </MapSection>
             <div className="arrakis-map-tools">
               <MapFilters
                 filters={MAP_FILTERS}
