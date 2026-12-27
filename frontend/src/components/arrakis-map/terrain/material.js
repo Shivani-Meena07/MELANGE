@@ -1,12 +1,20 @@
+import { layers } from '../overlays/layers.js';
+
 export const vertexShader = /* glsl */ `
+  attribute vec3 resourceField;
+  attribute vec3 riskField;
   attribute float rock;
   attribute float shade;
   varying vec3 world;
   varying vec3 slope;
   varying vec2 geology;
+  varying vec3 resources;
+  varying vec3 hazard;
   void main() {
     world = (modelMatrix * vec4(position, 1.)).xyz;
     slope = mat3(modelMatrix) * normal;
+    resources = resourceField;
+    hazard = riskField;
     geology = vec2(rock, shade);
     gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
   }
@@ -16,7 +24,10 @@ export const fragmentShader = /* glsl */ `
   varying vec3 world;
   varying vec3 slope;
   varying vec2 geology;
+  varying vec3 resources;
+  varying vec3 hazard;
 
+  ${layers}
   float grid(vec2 p) {
     vec2 d = abs(fract(p + .5) - .5) / max(fwidth(p), vec2(.0001));
     return 1. - smoothstep(.12, .92, min(d.x, d.y));
@@ -35,6 +46,7 @@ export const fragmentShader = /* glsl */ `
     float grain = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711,.00584))));
     color *= .94 + grain * .12;
     color = mix(color, vec3(.59,.32,.15), .21 * smoothstep(1., 28., -p.y));
+    color = applyLayers(color, p);
     float lines = grid(p / 4.) * .13 + grid(p / 16.) * .11;
     color = mix(color, vec3(1.,.72,.32), lines);
     gl_FragColor = vec4(color, 1.);

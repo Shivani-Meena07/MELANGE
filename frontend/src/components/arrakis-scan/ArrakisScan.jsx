@@ -249,6 +249,7 @@ const dataNotice = apiError
           <div className="arrakis-map-column">
             <MapSection>
               <ArrakisMap
+                activeFilters={selectedFilters}
                 selectedId={selectedLocation.id}
                 onSelect={setSelectedSite}
               />

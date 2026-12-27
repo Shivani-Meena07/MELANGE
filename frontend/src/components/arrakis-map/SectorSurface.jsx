@@ -1,9 +1,40 @@
-import { useLayoutEffect, useRef } from 'react';
-import { BufferAttribute } from 'three';
+import { useLayoutEffect, useMemo, useRef } from 'react';
+import { BufferAttribute, Vector4 } from 'three';
 import { columns, rows, sector, step } from './terrain/terrain.js';
 import { vertexShader, fragmentShader } from './terrain/material.js';
 
-export default function SectorSurface() {
+import { useFrame, useThree } from '@react-three/fiber';
+import { useReducedMotion } from 'framer-motion';
+import { fields } from './overlays/fields.js';
+
+const filters = ['resource-rich', 'risk-zones', 'active-sites', 'restricted'];
+
+export default function SectorSurface({ activeFilters }) {
+  const material = useRef();
+  const invalidate = useThree(state => state.invalidate);
+  const reduced = useReducedMotion();
+  const target = useMemo(
+    () => new Vector4(...filters.map(id => Number(activeFilters.has(id)))),
+    [activeFilters],
+  );
+  const uniforms = useMemo(() => ({ visibility: { value: new Vector4(0, 0, 0, 0) } }), []);
+
+  useLayoutEffect(() => { invalidate(); }, [target, invalidate]);
+  useFrame((_, delta) => {
+    const weights = material.current.uniforms.visibility.value;
+    if (weights.equals(target)) return;
+    if (reduced) weights.copy(target);
+    else {
+      const amount = Math.min(delta, .05) / .28;
+      for (let i = 0; i < 4; i++) {
+        const current = weights.getComponent(i);
+        const diff = target.getComponent(i) - current;
+        weights.setComponent(i, current + Math.sign(diff) * Math.min(Math.abs(diff), amount));
+      }
+      if (!weights.equals(target)) invalidate();
+    }
+  });
+
   const surface = useRef();
   useLayoutEffect(() => {
     const geometry = surface.current;
@@ -12,6 +43,8 @@ export default function SectorSurface() {
     points.needsUpdate = true;
     geometry.setAttribute('rock', new BufferAttribute(sector.rock, 1));
     geometry.setAttribute('shade', new BufferAttribute(sector.shade, 1));
+    geometry.setAttribute('resourceField', new BufferAttribute(fields.resources, 3));
+    geometry.setAttribute('riskField', new BufferAttribute(fields.risk, 3));
     geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
   }, []);
@@ -19,7 +52,7 @@ export default function SectorSurface() {
   return (
     <mesh rotation-x={-Math.PI / 2}>
       <planeGeometry ref={surface} args={[columns * step, rows * step, columns, rows]} />
-      <shaderMaterial vertexShader={vertexShader} fragmentShader={fragmentShader} />
+      <shaderMaterial ref={material} uniforms={uniforms} vertexShader={vertexShader} fragmentShader={fragmentShader} />
     </mesh>
   );
 }

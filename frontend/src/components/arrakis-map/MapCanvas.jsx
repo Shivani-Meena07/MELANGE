@@ -69,7 +69,7 @@ function ContextMonitor({ onLoss }) {
   return null;
 }
 
-export default function MapCanvas({ selectedId, onSelect }) {
+export default function MapCanvas({ activeFilters, selectedId, onSelect }) {
   const buttons = useRef([]);
   const [available, setAvailable] = useState(() =>
     Boolean(document.createElement('canvas').getContext('webgl2')),
@@ -87,7 +87,7 @@ export default function MapCanvas({ selectedId, onSelect }) {
       >
         <ContextMonitor onLoss={() => setAvailable(false)} />
         <CameraControls />
-        <SectorSurface />
+        <SectorSurface activeFilters={activeFilters} />
         <SiteLayer buttons={buttons} />
       </Canvas>
       <SiteButtons buttons={buttons} selectedId={selectedId} onSelect={onSelect} />
