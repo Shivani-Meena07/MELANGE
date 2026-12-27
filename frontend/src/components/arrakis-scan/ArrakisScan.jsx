@@ -10,6 +10,13 @@ import {
   RESOURCE_STATS,
   SAMPLE_LOCATION,
 } from '../../data/arrakisScanDemo.js';
+
+import{
+  getRegions,
+  getExtractionSites,
+  getExtractionSite,
+  getRegion,
+}from '../../services/api.js';
 import '../../styles/arrakis-scan.css';
 
 function ArrakisHeader({ onBack }) {
@@ -154,6 +161,50 @@ export default function ArrakisScan({ onBack, onProceed }) {
     () => new Set(DEFAULT_ACTIVE_FILTERS),
   );
 
+  const [regions, setRegions] = useState([]);
+  const [sites, setSites] = useState([]);
+  const [selectedLocation, setSelectedLocation] = useState(SAMPLE_LOCATION);
+  const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState('');
+
+  useEffect(() => {
+    async function loadMappingData() {
+      try {
+        setLoading(true);
+        setApiError('');
+
+        const [regionsData, sitesData] = await Promise.all([
+          getRegions(),
+          getExtractionSites(),
+        ]);
+
+        setRegions(regionsData);
+        setSites(sitesData);
+
+        const initialSite = sitesData.find(
+          (site) => site.site_id === SAMPLE_LOCATION.id,
+        );
+
+        if (initialSite) {
+          const siteDetails = await getExtractionSite(initialSite.site_id);
+
+          setSelectedLocation({
+            ...SAMPLE_LOCATION,
+            id: siteDetails.site_id,
+            type: siteDetails.region_name,
+          });
+        }
+      } catch (error) {
+        console.error('Failed to load Arrakis mapping data:', error);
+        setApiError('Unable to connect to the Arrakis database.');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadMappingData();
+  }, []);
+
   const toggleFilter = (filterId) => {
     setSelectedFilters((current) => {
       const next = new Set(current);
@@ -166,12 +217,29 @@ export default function ArrakisScan({ onBack, onProceed }) {
     });
   };
 
+const dynamicStats = RESOURCE_STATS.map((stat) => {
+  if (stat.id === 'mapped') {
+    return {
+      ...stat,
+      value: loading ? '...' : String(sites.length),
+    };
+  }
+
+  return stat;
+});
+
+const dataNotice = apiError
+  ? apiError
+  : loading
+    ? 'CONNECTING TO ARRAKIS DATABASE...'
+    : `LIVE DATABASE · ${regions.length} REGIONS · ${DEMO_DATA_NOTICE}`;
+
   return (
     <main className="arrakis-scan" aria-label="Arrakis Scan resource mapping">
       <div className="arrakis-scan__frame" aria-hidden="true" />
       <div className="arrakis-scan__content">
         <ArrakisHeader onBack={onBack} />
-        <ResourceStats stats={RESOURCE_STATS} notice={DEMO_DATA_NOTICE} />
+        <ResourceStats stats={dynamicStats} notice={dataNotice} />
 
         <div className="arrakis-workspace">
           <div className="arrakis-map-column">
@@ -186,8 +254,8 @@ export default function ArrakisScan({ onBack, onProceed }) {
             </div>
           </div>
           <SelectedLocationPanel
-            location={SAMPLE_LOCATION}
-            onProceed={onProceed}
+          location={selectedLocation}
+          onProceed={onProceed}
           />
         </div>
       </div>
