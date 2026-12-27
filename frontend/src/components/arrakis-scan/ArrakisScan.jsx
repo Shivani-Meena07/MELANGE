@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import ArrakisGlyph from './ArrakisGlyph.jsx';
 import MapSection from './MapSection.jsx';
 import SelectedLocationPanel from './SelectedLocationPanel.jsx';
@@ -16,6 +16,8 @@ import{
   getExtractionSites,
   getExtractionSite,
   getRegion,
+  getThreatAssessments,
+  createThreatAssessment,
 }from '../../services/api.js';
 import '../../styles/arrakis-scan.css';
 
@@ -156,7 +158,7 @@ function MapLegend({ items }) {
   );
 }
 
-export default function ArrakisScan({ onBack, onProceed }) {
+  export default function ArrakisScan({ onBack, onProceed }) {
   const [selectedFilters, setSelectedFilters] = useState(
     () => new Set(DEFAULT_ACTIVE_FILTERS),
   );
@@ -166,6 +168,11 @@ export default function ArrakisScan({ onBack, onProceed }) {
   const [selectedLocation, setSelectedLocation] = useState(SAMPLE_LOCATION);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState('');
+  const [threatAssessments, setThreatAssessments] = useState([]);
+  const [threatLoading, setThreatLoading] = useState(false);
+  const [threatError, setThreatError] = useState('');
+  const [creatingAssessment, setCreatingAssessment] = useState(false);
+  const [createAssessmentError, setCreateAssessmentError] = useState('');
 
   useEffect(() => {
     async function loadMappingData() {
@@ -204,6 +211,71 @@ export default function ArrakisScan({ onBack, onProceed }) {
 
     loadMappingData();
   }, []);
+
+    async function handleCreateThreatAssessment() {
+  if (!selectedLocation?.id) return;
+
+  try {
+    setCreatingAssessment(true);
+    setCreateAssessmentError('');
+
+    const now = new Date().toISOString();
+
+    const payload = {
+      site_id: selectedLocation.id,
+      as_of: now,
+      weather: [
+        {
+          observed_at: now,
+          wind_speed_kmh: 45,
+          dust_density_pct: 65,
+          visibility_m: 1200,
+        },
+      ],
+      signals: [
+        {
+          observed_at: now,
+          seismic_index: 40,
+          vibration_index: 35,
+          extraction_intensity_pct: 50,
+        },
+      ],
+      storm_minutes: 60,
+      worm_minutes: 60,
+    };
+
+    await createThreatAssessment(payload);
+
+    const result = await getThreatAssessments(selectedLocation.id);
+    setThreatAssessments(result.assessments || []);
+  } catch (error) {
+    console.error('Failed to create threat assessment:', error);
+    setCreateAssessmentError(error.message || 'Unable to create assessment.');
+  } finally {
+    setCreatingAssessment(false);
+  }
+}
+    useEffect(() => {
+    async function loadThreatAssessments() {
+      if (!selectedLocation.id) return;
+
+      try {
+        setThreatLoading(true);
+        setThreatError('');
+
+        const result = await getThreatAssessments(selectedLocation.id);
+
+        setThreatAssessments(result.assessments || []);
+      } catch (error) {
+        console.error('Failed to load threat assessments:', error);
+        setThreatError('Unable to load threat intelligence.');
+      } finally {
+        setThreatLoading(false);
+      }
+    }
+
+    loadThreatAssessments();
+  }, [selectedLocation.id]);
 
   const toggleFilter = (filterId) => {
     setSelectedFilters((current) => {
@@ -254,11 +326,18 @@ const dataNotice = apiError
             </div>
           </div>
           <SelectedLocationPanel
-          location={selectedLocation}
-          onProceed={onProceed}
+            location={selectedLocation}
+            onProceed={onProceed}
+            threatAssessments={threatAssessments}
+            threatLoading={threatLoading}
+            threatError={threatError}
+            creatingAssessment={creatingAssessment}
+            createAssessmentError={createAssessmentError}
+            onCreateAssessment={handleCreateThreatAssessment}
           />
         </div>
       </div>
     </main>
   );
 }
+

@@ -1,7 +1,7 @@
-import React from 'react';
-import ArrakisGlyph from './ArrakisGlyph.jsx';
+import React from "react";
+import ArrakisGlyph from "./ArrakisGlyph.jsx";
 
-function DataRow({ label, children, className = '' }) {
+function DataRow({ label, children, className = "" }) {
   return (
     <div className={`arrakis-location-row ${className}`}>
       <dt>{label}</dt>
@@ -10,7 +10,16 @@ function DataRow({ label, children, className = '' }) {
   );
 }
 
-export default function SelectedLocationPanel({ location, onProceed }) {
+export default function SelectedLocationPanel({
+  location,
+  onProceed,
+  threatAssessments = [],
+  threatLoading = false,
+  threatError = "",
+  creatingAssessment = false,
+  createAssessmentError = "",
+  onCreateAssessment,
+}) {
   return (
     <aside className="arrakis-location-panel" aria-labelledby="location-title">
       <div className="arrakis-location-panel__identity">
@@ -74,6 +83,70 @@ export default function SelectedLocationPanel({ location, onProceed }) {
       </dl>
 
       <p className="arrakis-location-caution">{location.caution}</p>
+
+      <section className="arrakis-threat-panel">
+        <h3>THREAT INTELLIGENCE</h3>
+        <button
+  type="button"
+  onClick={onCreateAssessment}
+  disabled={creatingAssessment || threatLoading}
+>
+  {creatingAssessment ? 'GENERATING...' : 'RUN NEW THREAT ASSESSMENT'}
+</button>
+
+{createAssessmentError && (
+  <p className="arrakis-threat-error">{createAssessmentError}</p>
+)}
+        {threatLoading ? (
+          <p>Loading threat assessments...</p>
+        ) : threatError ? (
+          <p>{threatError}</p>
+        ) : threatAssessments.length === 0 ? (
+          <p>No threat assessments available for this site.</p>
+        ) : (
+          <div>
+            <p>
+              Total assessments: <strong>{threatAssessments.length}</strong>
+            </p>
+
+            {threatAssessments.map((item, index) => {
+              const assessment = item.assessment || {};
+              const storm = assessment.storm?.prediction || {};
+              const worm = assessment.worm || {};
+              const response = assessment.primary || {};
+
+return (
+  <article className="arrakis-threat-assessment" key={item._id || index}>
+    <h4>Assessment {index + 1}</h4>
+
+    <div className="arrakis-threat-summary">
+      <p>
+        <strong>Sandstorm:</strong> {storm.severity || 'N/A'}
+      </p>
+      <p>
+        <strong>Sandworm:</strong> {worm.severity || 'N/A'}
+      </p>
+      <p>
+        <strong>Recommendation:</strong> {response.action || 'N/A'}
+      </p>
+    </div>
+
+    <p className="arrakis-threat-explanation">
+      {response.explanation || 'No explanation available.'}
+    </p>
+
+    <div className="arrakis-threat-arrivals">
+      <p>Storm arrival: {storm.arrival_minutes ?? 'N/A'} minutes</p>
+      <p>Sandworm arrival: {worm.arrival_minutes ?? 'N/A'} minutes</p>
+    </div>
+  </article>
+);
+);
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       <button
         className="arrakis-proceed-button"
