@@ -1,3 +1,5 @@
+import ThreatLayer, { ThreatLabels } from './threats/ThreatLayer.jsx';
+import { useReducedMotion } from 'framer-motion';
 import MachineryLayer from './machinery/MachineryLayer.jsx';
 import { SiteLayer, SiteButtons } from './zones/SiteLayer.jsx';
 import { CameraContext } from './CameraContext.js';
@@ -5,6 +7,21 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber';
 import { MapControls } from '@react-three/drei';
 import SectorSurface from './SectorSurface.jsx';
+
+function AnimationClock() {
+  const reduced = useReducedMotion();
+  const invalidate = useThree(state => state.invalidate);
+  useEffect(() => {
+    invalidate();
+    if (reduced) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) invalidate();
+    }, 1000 / 30);
+    return () => clearInterval(timer);
+  }, [invalidate, reduced]);
+
+  return null;
+}
 
 function CameraControls() {
   const size = useThree(state => state.size);
@@ -71,6 +88,10 @@ function ContextMonitor({ onLoss }) {
 }
 
 export default function MapCanvas({ activeFilters, selectedId, onSelect }) {
+  const risks = activeFilters.has('risk-zones');
+  const machines = activeFilters.has('active-sites');
+  const material = useRef();
+  const labels = useRef([]);
   const buttons = useRef([]);
   const [available, setAvailable] = useState(() =>
     Boolean(document.createElement('canvas').getContext('webgl2')),
@@ -88,10 +109,13 @@ export default function MapCanvas({ activeFilters, selectedId, onSelect }) {
       >
         <ContextMonitor onLoss={() => setAvailable(false)} />
         <CameraControls />
-        <SectorSurface activeFilters={activeFilters} />
-        {activeFilters.has('active-sites') && <MachineryLayer />}
+        {(risks || machines) && <AnimationClock />}
+        <SectorSurface activeFilters={activeFilters} material={material} />
+        {risks && <ThreatLayer selectedId={selectedId} material={material} labels={labels} />}
+        {machines && <MachineryLayer />}
         <SiteLayer buttons={buttons} />
       </Canvas>
+      {risks && <ThreatLabels labels={labels} />}
       <SiteButtons buttons={buttons} selectedId={selectedId} onSelect={onSelect} />
     </>
   );

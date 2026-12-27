@@ -1,3 +1,4 @@
+import { signals } from '../threats/signals.js';
 import { layers } from '../overlays/layers.js';
 
 export const vertexShader = /* glsl */ `
@@ -28,6 +29,7 @@ export const fragmentShader = /* glsl */ `
   varying vec3 hazard;
 
   ${layers}
+  ${signals}
   float grid(vec2 p) {
     vec2 d = abs(fract(p + .5) - .5) / max(fwidth(p), vec2(.0001));
     return 1. - smoothstep(.12, .92, min(d.x, d.y));
@@ -47,6 +49,7 @@ export const fragmentShader = /* glsl */ `
     color *= .94 + grain * .12;
     color = mix(color, vec3(.59,.32,.15), .21 * smoothstep(1., 28., -p.y));
     color = applyLayers(color, p);
+    color = signals(color, p);
     float lines = grid(p / 4.) * .13 + grid(p / 16.) * .11;
     color = mix(color, vec3(1.,.72,.32), lines);
     gl_FragColor = vec4(color, 1.);

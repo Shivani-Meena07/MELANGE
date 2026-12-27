@@ -9,18 +9,26 @@ import { fields } from './overlays/fields.js';
 
 const filters = ['resource-rich', 'risk-zones', 'active-sites', 'restricted'];
 
-export default function SectorSurface({ activeFilters }) {
-  const material = useRef();
+export default function SectorSurface({ activeFilters, material }) {
   const invalidate = useThree(state => state.invalidate);
   const reduced = useReducedMotion();
   const target = useMemo(
     () => new Vector4(...filters.map(id => Number(activeFilters.has(id)))),
     [activeFilters],
   );
-  const uniforms = useMemo(() => ({ visibility: { value: new Vector4(0, 0, 0, 0) } }), []);
+  const uniforms = useMemo(() => ({
+    visibility: { value: new Vector4(0, 0, 0, 0) },
+    storm: { value: new Vector4(0, 0, 1, 0) },
+    worm: { value: new Vector4(0, 0, 1, 0) },
+    eventTime: { value: 0 },
+  }), []);
 
   useLayoutEffect(() => { invalidate(); }, [target, invalidate]);
   useFrame((_, delta) => {
+    if (!activeFilters.has('risk-zones')) {
+      material.current.uniforms.storm.value.w = 0;
+      material.current.uniforms.worm.value.w = 0;
+    }
     const weights = material.current.uniforms.visibility.value;
     if (weights.equals(target)) return;
     if (reduced) weights.copy(target);

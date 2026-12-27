@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { useReducedMotion } from 'framer-motion';
 import { Color } from 'three';
 import { terrainHeight } from '../terrain/terrain.js';
@@ -16,16 +16,6 @@ export default function MachineryLayer() {
   const elapsed = useRef(0);
   const rig = useMemo(createRig, []);
   const reduced = useReducedMotion();
-  const invalidate = useThree(state => state.invalidate);
-
-  useEffect(() => {
-    invalidate();
-    if (reduced) return;
-    const timer = setInterval(() => {
-      if (!document.hidden) invalidate();
-    }, 1000 / 30);
-    return () => clearInterval(timer);
-  }, [invalidate, reduced]);
 
   useFrame((_, delta) => {
     if (!reduced) elapsed.current += Math.min(delta, .1);
