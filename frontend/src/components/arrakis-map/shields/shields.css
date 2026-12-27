@@ -1,32 +1,22 @@
 .sector-mission {
   position: absolute;
-  bottom: 5px;
-  right: 5px;
+  bottom: 2px;
+  right: 2px;
   margin: 0;
-  padding: 5px 8px;
-  white-space: pre;
+  padding: 2px 5px;
+  max-width: calc(100% - 16px);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-align: right;
   background: #110e0bdb;
   border-right: 2px solid #76d4dc;
   color: #b9eff3;
-  font: 10px/1.45 monospace;
+  font: 10px/1.2 monospace;
   text-transform: uppercase;
   pointer-events: none;
 }
 .sector-mission:empty { display: none; }
 
 @media (max-width: 560px) {
-  .sector-mission {
-    bottom: 2px;
-    right: 2px;
-    max-width: calc(100% - 12px);
-    padding: 3px 5px;
-    white-space: pre-line;
-    text-align: right;
-    font: 9px/1.25 monospace;
-  }
-}
-.sector-mission {
-  max-width: calc(100% - 22px);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
+  .sector-mission { font-size: 9px; }
 }
