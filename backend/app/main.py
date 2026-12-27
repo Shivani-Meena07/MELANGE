@@ -3,12 +3,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, HTTPException
 from app.database import check_connection, db
+from app.threat_routes import router as threat_router
 
 app = FastAPI(
     title="MELANGE API",
     description="Arrakis Resource Intelligence System",
     version="1.0.0"
 )
+
+app.include_router(threat_router)
 
 app.add_middleware(
     CORSMiddleware,
