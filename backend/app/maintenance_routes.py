@@ -72,6 +72,7 @@ def create_maintenance_record(record: MaintenanceRecord):
 
     db.maintenance_records.insert_one(data)
 
+    data.pop("_id", None)
     data.pop("created_at", None)
 
     return {
