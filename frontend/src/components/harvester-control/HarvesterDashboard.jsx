@@ -45,7 +45,7 @@ function UpcomingMaintenance({ records, onSchedule, onEdit }) {
 
   return (
     <Panel
-      eyebrow="SERVICE WINDOW / SIMULATION"
+      eyebrow="SERVICE WINDOW / DATABASE"
       title="Upcoming Maintenance"
       action={<ActionButton icon="plus" variant="secondary" onClick={onSchedule}>Schedule Service</ActionButton>}
     >
@@ -64,9 +64,9 @@ function UpcomingMaintenance({ records, onSchedule, onEdit }) {
           ))}
         </ul>
       ) : (
-        <p className="spice-empty-note">No upcoming service is scheduled in the local register.</p>
+        <p className="spice-empty-note">No upcoming service is currently scheduled.</p>
       )}
-      <p className="spice-table-note">{upcoming.length} simulated service records · completed work is retained in DUNE ARCHIVES.</p>
+      <p className="spice-table-note">{upcoming.length} service records loaded from MongoDB · completed work is retained in DUNE ARCHIVES.</p>
     </Panel>
   );
 }
@@ -112,6 +112,7 @@ export default function HarvesterDashboard({
 
   return (
     <ModulePage
+      badgeLabel="DATABASE CONNECTED"
       eyebrow="HARVESTER CONTROL / FLEET READINESS"
       title="Equipment Inventory"
       description="Track fleet condition, deployment and upcoming service requirements."
@@ -120,7 +121,7 @@ export default function HarvesterDashboard({
     >
       <Panel
         className="harvester-equipment-register"
-        eyebrow="FLEET REGISTER / LOCAL DEMO"
+        eyebrow="FLEET REGISTER / DATABASE"
         title="Registered Machinery"
         action={<span className="spice-record-count">{filteredEquipment.length} OF {equipment.length} UNITS</span>}
       >
@@ -168,7 +169,7 @@ export default function HarvesterDashboard({
             </Panel>
           </aside>
         </div>
-        <p className="spice-table-note">Fleet changes are local demo data. Historical service records are maintained in DUNE ARCHIVES.</p>
+        <p className="spice-table-note">Fleet and maintenance records are maintained in MongoDB.</p>
       </Panel>
 
       <div className="harvester-dashboard-grid">
