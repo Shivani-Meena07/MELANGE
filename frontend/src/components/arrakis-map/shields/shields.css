@@ -1,0 +1,22 @@
+.sector-mission {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  margin: 0;
+  padding: 2px 5px;
+  max-width: calc(100% - 16px);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-align: right;
+  background: #110e0bdb;
+  border-right: 2px solid #76d4dc;
+  color: #b9eff3;
+  font: 10px/1.2 monospace;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.sector-mission:empty { display: none; }
+
+@media (max-width: 560px) {
+  .sector-mission { font-size: 9px; }
+}

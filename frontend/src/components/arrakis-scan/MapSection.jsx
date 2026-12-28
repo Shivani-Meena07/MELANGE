@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { CameraContext } from '../arrakis-map/CameraContext.js';
 import ArrakisGlyph from './ArrakisGlyph.jsx';
 
 function MapIntegrationPlaceholder() {
@@ -21,6 +22,7 @@ function MapIntegrationPlaceholder() {
 }
 
 export default function MapSection({ children }) {
+  const [camera, setCamera] = useState(null);
   return (
     <section className="arrakis-map-panel" aria-label="Arrakis resource map">
       <div className="arrakis-map-panel__header">
@@ -39,18 +41,26 @@ export default function MapSection({ children }) {
           <span>N</span>
           <ArrakisGlyph name="compass" size={30} />
         </div>
-        <div className="arrakis-map-controls" aria-hidden="true">
-          <span>
-            <ArrakisGlyph name="plus" size={17} />
-          </span>
-          <span>
-            <ArrakisGlyph name="minus" size={17} />
-          </span>
-          <span>
-            <ArrakisGlyph name="crosshair" size={16} />
-          </span>
+        <div className="arrakis-map-controls" role="group" aria-label="Map camera">
+          {[
+            ['plus', 'Zoom in', 1.3],
+            ['minus', 'Zoom out', 1 / 1.3],
+            ['crosshair', 'Reset camera', 0],
+          ].map(([icon, label, factor]) => (
+            <button
+              key={icon}
+              type="button"
+              aria-label={label}
+              disabled={!camera}
+              onClick={() => camera.adjust(factor)}
+            >
+              <ArrakisGlyph name={icon} size={icon === 'crosshair' ? 16 : 17} />
+            </button>
+          ))}
         </div>
-        {children || <MapIntegrationPlaceholder />}
+        <CameraContext.Provider value={setCamera}>
+          {children || <MapIntegrationPlaceholder />}
+        </CameraContext.Provider>
         <div className="arrakis-map-scale" aria-hidden="true">
           <span />
         </div>

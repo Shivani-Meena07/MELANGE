@@ -1,22 +1,23 @@
-import React, { useState } from 'react';
+import { adaptSiteMetadata } from '../arrakis-map/data/siteAdapter.js';
+import { demoSites } from '../arrakis-map/data/demo.js';
+import React, { useEffect, useState } from 'react';
 import ArrakisGlyph from './ArrakisGlyph.jsx';
+import ArrakisMap from '../arrakis-map/ArrakisMap.jsx';
 import MapSection from './MapSection.jsx';
 import SelectedLocationPanel from './SelectedLocationPanel.jsx';
 import {
   DEFAULT_ACTIVE_FILTERS,
-  DEMO_DATA_NOTICE,
   MAP_FILTERS,
   MAP_LEGEND_ITEMS,
   RESOURCE_STATS,
   SAMPLE_LOCATION,
 } from '../../data/arrakisScanDemo.js';
 
-import{
+import {
   getRegions,
   getExtractionSites,
   getExtractionSite,
-  getRegion,
-}from '../../services/api.js';
+} from '../../services/api.js';
 import '../../styles/arrakis-scan.css';
 
 function ArrakisHeader({ onBack }) {
@@ -163,7 +164,9 @@ export default function ArrakisScan({ onBack, onProceed }) {
 
   const [regions, setRegions] = useState([]);
   const [sites, setSites] = useState([]);
-  const [selectedLocation, setSelectedLocation] = useState(SAMPLE_LOCATION);
+  const [initialLocation, setInitialLocation] = useState(SAMPLE_LOCATION);
+  const [selectedSite, setSelectedSite] = useState(null);
+  const selectedLocation = selectedSite ?? initialLocation;
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState('');
 
@@ -188,11 +191,7 @@ export default function ArrakisScan({ onBack, onProceed }) {
         if (initialSite) {
           const siteDetails = await getExtractionSite(initialSite.site_id);
 
-          setSelectedLocation({
-            ...SAMPLE_LOCATION,
-            id: siteDetails.site_id,
-            type: siteDetails.region_name,
-          });
+          setInitialLocation(adaptSiteMetadata(siteDetails, SAMPLE_LOCATION));
         }
       } catch (error) {
         console.error('Failed to load Arrakis mapping data:', error);
@@ -217,22 +216,20 @@ export default function ArrakisScan({ onBack, onProceed }) {
     });
   };
 
-const dynamicStats = RESOURCE_STATS.map((stat) => {
-  if (stat.id === 'mapped') {
-    return {
-      ...stat,
-      value: loading ? '...' : String(sites.length),
-    };
-  }
-
-  return stat;
-});
-
-const dataNotice = apiError
-  ? apiError
-  : loading
-    ? 'CONNECTING TO ARRAKIS DATABASE...'
-    : `LIVE DATABASE · ${regions.length} REGIONS · ${DEMO_DATA_NOTICE}`;
+  // The map is in explicit demo mode. Keep its totals tied to the displayed sites.
+  const counts = {
+    mapped: demoSites.length,
+    potential: demoSites.filter(site => site.resourcePotential >= 80).length,
+    active: demoSites.filter(site => site.siteStatus === 'Active').length,
+    restricted: demoSites.filter(site => site.siteStatus === 'Restricted' ||
+      site.environmentalRiskLevel >= 67).length,
+  };
+  const dynamicStats = RESOURCE_STATS.map(stat => ({ ...stat, value: String(counts[stat.id]) }));
+  const dataNotice = apiError
+    ? 'DATABASE OFFLINE · SIMULATED DATA'
+    : loading
+      ? 'CONNECTING TO ARRAKIS DATABASE...'
+      : `DB · ${regions.length} REGIONS · ${sites.length} SITES · SIMULATED MAP`;
 
   return (
     <main className="arrakis-scan" aria-label="Arrakis Scan resource mapping">
@@ -243,7 +240,14 @@ const dataNotice = apiError
 
         <div className="arrakis-workspace">
           <div className="arrakis-map-column">
-            <MapSection />
+            <MapSection>
+              <ArrakisMap
+                demoMode
+                activeFilters={selectedFilters}
+                selectedId={selectedLocation.id}
+                onSelect={setSelectedSite}
+              />
+            </MapSection>
             <div className="arrakis-map-tools">
               <MapFilters
                 filters={MAP_FILTERS}
