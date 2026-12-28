@@ -208,6 +208,8 @@ def create_water_allocation(record: WaterAllocation):
     data["created_at"] = datetime.now(timezone.utc)
 
     db.water_allocations.insert_one(data)
+
+    data.pop("_id", None)
     data.pop("created_at", None)
 
     return {
