@@ -7,6 +7,17 @@ import {
   WATER_SITE_ALLOCATIONS,
   WATER_STORAGE_TANKS,
 } from '../../data/waterReservesDemo.js';
+
+import {
+  getWaterSummary,
+  updateWaterSummary,
+  getWaterAllocations,
+  createWaterAllocation,
+  updateWaterAllocation,
+  updateWaterAllocationStatus,
+  getWaterTanks,
+} from '../../services/api.js';
+
 import { DonutChart, TrendChart } from '../spice-operations/SpiceCharts.jsx';
 import { DataTable, DetailList, FilterSelect, SearchField } from '../spice-operations/SpiceTable.jsx';
 import { ActionButton, ModulePage, Panel, StatusPill } from '../module-shared/ModuleSupport.jsx';
@@ -36,7 +47,7 @@ function ReserveStatus({ water, onThresholdChange }) {
         ]}
         value={availableShare}
         centerLabel="AVAILABLE"
-        label={`Simulated water reserve position: ${availableShare} percent available and ${reservedShare} percent allocated`}
+        label={`Water reserve position: ${availableShare} percent available and ${reservedShare} percent allocated`}
       />
       <div className="water-reserves-status__facts">
         <div><span>Reserve capacity</span><strong>{water.total.toLocaleString()} L</strong></div>
@@ -57,10 +68,10 @@ function ReserveStatus({ water, onThresholdChange }) {
   );
 }
 
-function StorageLevels() {
+function StorageLevels({ tanks }) {
   return (
     <div className="water-storage-levels">
-      {WATER_STORAGE_TANKS.map((tank) => {
+      {tanks.map((tank) => {
         const level = Math.round((tank.volume / tank.capacity) * 100);
         return (
           <article key={tank.id}>
@@ -113,7 +124,7 @@ function WaterAllocationsPanel({ records, onEdit, onUpdateStatus, onAdd }) {
     <div className="water-allocation-layout">
       <Panel
         className="water-allocation-register"
-        eyebrow="SITE DISTRIBUTION / SIMULATED"
+        eyebrow="SITE DISTRIBUTION / DATABASE"
         title="Water Allocation Register"
         action={<ActionButton icon="plus" variant="primary" onClick={onAdd}>Add Allocation</ActionButton>}
       >
@@ -130,7 +141,7 @@ function WaterAllocationsPanel({ records, onEdit, onUpdateStatus, onAdd }) {
           onEdit={onEdit}
           emptyMessage="No water allocation records match these filters."
         />
-        <p className="spice-table-note">Site-level allocation and consumption are simulated demo values.</p>
+        <p className="spice-table-note">Site-level allocation and consumption are maintained in MongoDB.</p>
       </Panel>
 
       <Panel className="water-allocation-detail" eyebrow="SELECTED SITE" title={selected?.site || 'Allocation Details'}>
@@ -157,6 +168,8 @@ export default function WaterReserves({ onBack }) {
   const [allocations, setAllocations] = useState(() => WATER_SITE_ALLOCATIONS.map((record) => ({ ...record })));
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState('');
+  const [tanks, setTanks] = useState(() => WATER_STORAGE_TANKS.map((tank) => ({ ...tank })));
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -167,6 +180,56 @@ export default function WaterReserves({ onBack }) {
   const notify = (message) => {
     setNotice(message);
   };
+
+  useEffect(() => {
+  let active = true;
+
+  async function loadWaterData() {
+    const [summaryResult, allocationsResult, tanksResult] =
+      await Promise.allSettled([
+        getWaterSummary(),
+        getWaterAllocations(),
+        getWaterTanks(),
+      ]);
+
+    if (!active) return;
+
+    if (summaryResult.status === 'fulfilled') {
+      setWater(summaryResult.value);
+    } else {
+      setNotice(`Water summary loading failed: ${summaryResult.reason.message}`);
+    }
+
+    if (allocationsResult.status === 'fulfilled') {
+      setAllocations(allocationsResult.value);
+    } else {
+      setNotice(`Water allocations loading failed: ${allocationsResult.reason.message}`);
+    }
+
+    if (tanksResult.status === 'fulfilled') {
+      setTanks(tanksResult.value);
+    } else {
+      setNotice(`Water tanks loading failed: ${tanksResult.reason.message}`);
+    }
+
+    if (
+      summaryResult.status === 'fulfilled' &&
+      allocationsResult.status === 'fulfilled' &&
+      tanksResult.status === 'fulfilled'
+    ) {
+      setNotice('Water reserves, allocations and tanks loaded from MongoDB.');
+    }
+
+    setLoading(false);
+  }
+
+  loadWaterData();
+
+  return () => {
+    active = false;
+  };
+}, []);
+
   const stats = [
     { label: 'Available Water', value: `${water.available.toLocaleString()} L`, icon: 'resources', tone: water.available < water.warningThreshold ? 'red' : 'green' },
     { label: 'Water Consumed Today', value: `${water.consumedToday.toLocaleString()} L`, icon: 'pulse' },
@@ -192,39 +255,106 @@ export default function WaterReserves({ onBack }) {
         status: 'Planned',
       },
   });
-  const saveReserves = (values) => {
-    const next = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, Number(value)]));
-    if (next.available + next.reserved > next.total) {
-      return 'Available and reserved water cannot exceed total reserve capacity.';
-    }
-    if (next.consumedToday > next.total) {
-      return 'Water consumed today cannot exceed total reserve capacity.';
-    }
+const saveReserves = async (values) => {
+  const next = Object.fromEntries(
+    Object.entries(values).map(([key, value]) => [key, Number(value)])
+  );
+
+  next.warningThreshold = water.warningThreshold;
+
+  if (next.available + next.reserved > next.total) {
+    return 'Available and reserved water cannot exceed total reserve capacity.';
+  }
+
+  if (next.consumedToday > next.total) {
+    return 'Water consumed today cannot exceed total reserve capacity.';
+  }
+
+  try {
+    await updateWaterSummary(next);
     setWater((current) => ({ ...current, ...next }));
-    notify('Reserve figures updated in the local demo ledger.');
+    notify('Water reserve figures updated successfully in MongoDB.');
     return undefined;
-  };
-  const saveAllocation = (values) => {
-    const next = Object.fromEntries(Object.entries(values).map(([key, value]) => (
-      ['allocated', 'consumed'].includes(key) ? [key, Number(value)] : [key, value]
-    )));
-    if (next.consumed > next.allocated) return 'Site consumption cannot exceed allocated water.';
-    const duplicate = allocations.some((record) => record.id === next.id && record.id !== modal.record?.id);
-    if (duplicate) return `An allocation with ID ${next.id} already exists.`;
-    setAllocations((current) => modal.record
-      ? current.map((record) => record.id === modal.record.id ? next : record)
-      : [next, ...current]);
-    notify(`${modal.record ? 'Updated' : 'Added'} ${next.id} in this local demo.`);
+  } catch (error) {
+    return error.message;
+  }
+};
+const saveAllocation = async (values) => {
+  const next = Object.fromEntries(
+    Object.entries(values).map(([key, value]) => (
+      ['allocated', 'consumed'].includes(key)
+        ? [key, Number(value)]
+        : [key, value]
+    ))
+  );
+
+  if (next.consumed > next.allocated) {
+    return 'Site consumption cannot exceed allocated water.';
+  }
+
+  const duplicate = allocations.some(
+    (record) => record.id === next.id && record.id !== modal.record?.id
+  );
+
+  if (duplicate) {
+    return `An allocation with ID ${next.id} already exists.`;
+  }
+
+  try {
+    if (modal.record) {
+      await updateWaterAllocation(modal.record.id, next);
+
+      setAllocations((current) =>
+        current.map((record) =>
+          record.id === modal.record.id ? next : record
+        )
+      );
+    } else {
+      const result = await createWaterAllocation(next);
+      const savedAllocation = result.allocation || next;
+
+      setAllocations((current) => [savedAllocation, ...current]);
+    }
+
+    notify(
+      `${modal.record ? 'Updated' : 'Added'} ${next.id} successfully in MongoDB.`
+    );
+
     return undefined;
+  } catch (error) {
+    return error.message;
+  }
+};
+const updateAllocationStatus = async (record, status) => {
+  try {
+    await updateWaterAllocationStatus(record.id, status);
+
+    setAllocations((current) =>
+      current.map((item) =>
+        item.id === record.id ? { ...item, status } : item
+      )
+    );
+
+    notify(`${record.id} status updated successfully in MongoDB.`);
+  } catch (error) {
+    notify(`Status update failed: ${error.message}`);
+  }
+};
+const replenish = async () => {
+  const next = {
+    ...water,
+    total: water.total + 1500,
+    available: water.available + 1500,
   };
-  const updateAllocationStatus = (record, status) => {
-    setAllocations((current) => current.map((item) => item.id === record.id ? { ...item, status } : item));
-    notify(`${record.id} status changed to ${status}.`);
-  };
-  const replenish = () => {
-    setWater((current) => ({ ...current, total: current.total + 1500, available: current.available + 1500 }));
-    notify('A simulated 1,500 L replenishment was added to available reserves.');
-  };
+
+  try {
+    await updateWaterSummary(next);
+    setWater(next);
+    notify('1,500 L replenishment saved successfully in MongoDB.');
+  } catch (error) {
+    notify(`Replenishment failed: ${error.message}`);
+  }
+};
   const setThreshold = (value) => {
     setWater((current) => ({ ...current, warningThreshold: Math.max(0, value) }));
   };
@@ -241,8 +371,9 @@ export default function WaterReserves({ onBack }) {
     >
       <ModulePage
         eyebrow="STILLSUIT RESERVES / RESOURCE MANAGEMENT"
+        badgeLabel="DATABASE CONNECTED"
         title="Stillsuit Reserve Network"
-        description="Monitor the illustrative water reserve, storage capacity, consumption, and site allocations across Arrakis."
+        description="Monitor water reserves, storage capacity, consumption, and site allocations across Arrakis."
         stats={stats}
         actions={
           <>
@@ -257,8 +388,8 @@ export default function WaterReserves({ onBack }) {
           <Panel eyebrow="TOTAL / AVAILABLE / RESERVED" title="Reserve Position">
             <ReserveStatus water={water} onThresholdChange={setThreshold} />
           </Panel>
-          <Panel eyebrow="STORAGE NETWORK / SIMULATION" title="Reservoir Levels">
-            <StorageLevels />
+          <Panel eyebrow="STORAGE NETWORK / DATABASE" title="Reservoir Levels">
+            <StorageLevels tanks={tanks} />
           </Panel>
         </div>
 

@@ -13,7 +13,15 @@ import {
 import { DataTable, DetailList, FilterSelect, SearchField } from '../spice-operations/SpiceTable.jsx';
 import '../../styles/module-shared.css';
 
-export function ModulePage({ eyebrow, title, description, actions, stats, children }) {
+export function ModulePage({
+  eyebrow,
+  title,
+  description,
+  actions,
+  stats,
+  children,
+  badgeLabel,
+}) {
   return (
     <div className="spice-section-page module-page">
       <SectionHeading
@@ -23,7 +31,11 @@ export function ModulePage({ eyebrow, title, description, actions, stats, childr
         actions={
           <div className="module-page__actions">
             {actions}
-            <DemoBadge />
+            {badgeLabel ? (
+  <span className="spice-demo-badge">{badgeLabel}</span>
+) : (
+  <DemoBadge />
+)}
           </div>
         }
       />
@@ -202,6 +214,7 @@ export function RecordsSection({
   );
 }
 
+
 export function RecordFormDialog({
   title,
   fields,
@@ -213,14 +226,29 @@ export function RecordFormDialog({
 }) {
   const [values, setValues] = useState(() => ({ ...initialValues }));
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
-    const result = onSave(values);
-    if (typeof result === 'string') {
-      setError(result);
-    } else {
+
+    if (saving) return;
+
+    setSaving(true);
+    setError('');
+
+    try {
+      const result = await onSave(values);
+
+      if (typeof result === 'string') {
+        setError(result);
+        return;
+      }
+
       onClose();
+    } catch (err) {
+      setError(err.message || 'Unable to save this record.');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -236,12 +264,18 @@ export function RecordFormDialog({
           }}
           disabledKeys={lockedKeys}
         />
+
         {error && <p className="spice-form-error" role="alert">{error}</p>}
-        <ModalActions onCancel={onClose} submitLabel={submitLabel} />
+
+        <ModalActions
+          onCancel={onClose}
+          submitLabel={saving ? 'Saving...' : submitLabel}
+        />
       </form>
     </Modal>
   );
 }
+
 
 export function QuickLinks({ title = 'RELATED COMMANDS', links, onNavigate }) {
   return (

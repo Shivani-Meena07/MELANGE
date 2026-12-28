@@ -1,11 +1,13 @@
+import React, { useEffect, useState } from 'react';
 import { adaptSiteMetadata } from '../arrakis-map/data/siteAdapter.js';
 import { demoSites } from '../arrakis-map/data/demo.js';
 import { applySiteRiskUpdates } from '../arrakis-map/data/adapter.js';
-import React, { useEffect, useState } from 'react';
+
 import ArrakisGlyph from './ArrakisGlyph.jsx';
 import ArrakisMap from '../arrakis-map/ArrakisMap.jsx';
 import MapSection from './MapSection.jsx';
 import SelectedLocationPanel from './SelectedLocationPanel.jsx';
+
 import {
   DEFAULT_ACTIVE_FILTERS,
   MAP_FILTERS,
@@ -18,6 +20,8 @@ import {
   getRegions,
   getExtractionSites,
   getExtractionSite,
+  getThreatAssessments,
+  createThreatAssessment,
   getThreatMapDemo,
 } from '../../services/api.js';
 import '../../styles/arrakis-scan.css';
@@ -167,95 +171,220 @@ function MapLegend({ items }) {
   );
 }
 
-export default function ArrakisScan({ onBack, onProceed }) {
+  export default function ArrakisScan({ onBack, onProceed }) {
   const [selectedFilters, setSelectedFilters] = useState(
     () => new Set(DEFAULT_ACTIVE_FILTERS),
   );
 
-  const [regions, setRegions] = useState([]);
-  const [sites, setSites] = useState([]);
-  const [initialLocation, setInitialLocation] = useState(SAMPLE_LOCATION);
-  const [selectedSiteId, setSelectedSiteId] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [apiError, setApiError] = useState('');
-  const [threatRiskUpdates, setThreatRiskUpdates] = useState([]);
-  const [threatApiState, setThreatApiState] = useState('loading');
+const [regions, setRegions] = useState([]);
+const [sites, setSites] = useState([]);
+const [initialLocation, setInitialLocation] = useState(SAMPLE_LOCATION);
+const [selectedSiteId, setSelectedSiteId] = useState(null);
+const [loading, setLoading] = useState(true);
+const [apiError, setApiError] = useState('');
 
-  const displayedSites = applySiteRiskUpdates(demoSites, threatRiskUpdates);
-  const selectedMapSite = displayedSites.find(
-    (site) => site.id === (selectedSiteId ?? SAMPLE_LOCATION.id),
+const [threatAssessments, setThreatAssessments] = useState([]);
+const [threatLoading, setThreatLoading] = useState(false);
+const [threatError, setThreatError] = useState('');
+const [creatingAssessment, setCreatingAssessment] = useState(false);
+const [createAssessmentError, setCreateAssessmentError] = useState('');
+
+const [threatRiskUpdates, setThreatRiskUpdates] = useState([]);
+const [threatApiState, setThreatApiState] = useState('loading');
+
+const displayedSites = applySiteRiskUpdates(demoSites, threatRiskUpdates);
+
+const selectedMapSite = displayedSites.find(
+  (site) => site.id === (selectedSiteId ?? SAMPLE_LOCATION.id),
+);
+
+const selectedLocation = selectedMapSite
+  ? {
+      ...selectedMapSite,
+      type: selectedSiteId ? selectedMapSite.type : initialLocation.type,
+    }
+  : initialLocation;
+
+    async function handleCreateThreatAssessment() {
+  if (!selectedLocation?.id) return;
+
+  const databaseSite = sites.find(
+    (site) => site.site_id === selectedLocation.id
   );
-  const selectedLocation = selectedMapSite
-    ? {
-        ...selectedMapSite,
-        type: selectedSiteId ? selectedMapSite.type : initialLocation.type,
+
+  if (!databaseSite?.region_id) {
+    setCreateAssessmentError(
+      'This is a simulated map location, not a registered database extraction site.'
+    );
+    return;
+  }
+
+  try {
+    setCreatingAssessment(true);
+    setCreateAssessmentError('');
+
+    const now = new Date().toISOString();
+
+    const payload = {
+  site_id: databaseSite.site_id,
+  region_id: databaseSite.region_id,
+  as_of: now,
+
+  weather: [{
+    observed_at: now,
+    wind_speed_kmh: 45,
+    dust_density_pct: 65,
+    visibility_m: 1200,
+  }],
+
+  signals: [{
+    observed_at: now,
+    seismic_index: 40,
+    vibration_index: 35,
+    extraction_intensity_pct: 50,
+  }],
+
+  operations: [{
+    operation_id: `OP-${databaseSite.site_id}`,
+    active: true,
+    personnel_count: 4,
+    active_harvester_count: 2,
+    extraction_tonnes_per_hour: 120,
+  }],
+
+  shield: {
+    shield_id: `SH-${databaseSite.site_id}`,
+    active: false,
+    available: true,
+    integrity_pct: 100,
+    energy_capacity_kwh: 100,
+    remaining_kwh: 80,
+    rated_strength: 100,
+    power_kw: 12,
+    coverage_pct: 100,
+  },
+
+  storm_minutes: 60,
+  worm_minutes: 60,
+};
+
+    await createThreatAssessment(payload);
+
+    const result = await getThreatAssessments(selectedLocation.id);
+    setThreatAssessments(result.assessments || []);
+  } catch (error) {
+    console.error('Failed to create threat assessment:', error);
+    setCreateAssessmentError(
+      error.message || 'Unable to create assessment.',
+    );
+  } finally {
+    setCreatingAssessment(false);
+  }
+}
+
+useEffect(() => {
+  async function loadMappingData() {
+    try {
+      setLoading(true);
+      setApiError('');
+
+      const [regionsData, sitesData] = await Promise.all([
+        getRegions(),
+        getExtractionSites(),
+      ]);
+
+      setRegions(regionsData);
+      setSites(sitesData);
+
+      const initialSite = sitesData.find(
+        (site) => site.site_id === SAMPLE_LOCATION.id,
+      );
+
+      if (initialSite) {
+        const siteDetails = await getExtractionSite(initialSite.site_id);
+        setInitialLocation(adaptSiteMetadata(siteDetails, SAMPLE_LOCATION));
       }
-    : initialLocation;
+    } catch (error) {
+      console.error('Failed to load Arrakis mapping data:', error);
+      setApiError('Unable to connect to the Arrakis database.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
-  useEffect(() => {
-    async function loadMappingData() {
-      try {
-        setLoading(true);
-        setApiError('');
+  loadMappingData();
 
-        const [regionsData, sitesData] = await Promise.all([
-          getRegions(),
-          getExtractionSites(),
-        ]);
+}, []);
 
-        setRegions(regionsData);
-        setSites(sitesData);
+useEffect(() => {
+  async function loadThreatAssessments() {
+    if (!selectedLocation.id) return;
 
-        const initialSite = sitesData.find(
-          (site) => site.site_id === SAMPLE_LOCATION.id,
+    try {
+      setThreatLoading(true);
+      setThreatError('');
+
+      const result = await getThreatAssessments(selectedLocation.id);
+      setThreatAssessments(result.assessments || []);
+    } catch (error) {
+      console.error('Failed to load threat assessments:', error);
+      setThreatError('Unable to load threat intelligence.');
+    } finally {
+      setThreatLoading(false);
+    }
+  }
+
+  loadThreatAssessments();
+}, [selectedLocation.id]);
+
+useEffect(() => {
+  let active = true;
+
+  async function loadThreatMapData() {
+    try {
+      const result = await getThreatMapDemo(DEMO_SITE_IDS_BY_REGION);
+
+      const updates = result?.map?.siteRiskUpdates;
+      const expectedIds = Object.values(DEMO_SITE_IDS_BY_REGION);
+
+      const returnedIds = new Set(
+        Array.isArray(updates)
+          ? updates.map((update) => update.siteId)
+          : [],
+      );
+
+      if (
+        result?.data_source !== 'fictional_simulation' ||
+        expectedIds.some((id) => !returnedIds.has(id)) ||
+        result?.map?.unresolvedSiteIds?.length
+      ) {
+        throw new Error(
+          'Threat map response does not resolve its declared map sites',
         );
+      }
 
-        if (initialSite) {
-          const siteDetails = await getExtractionSite(initialSite.site_id);
+      if (active) {
+        setThreatRiskUpdates(updates);
+        setThreatApiState('available');
+      }
+    } catch (error) {
+      console.error(
+        'Failed to load threat map assessment; retaining local demo overlays:',
+        error,
+      );
 
-          setInitialLocation(adaptSiteMetadata(siteDetails, SAMPLE_LOCATION));
-        }
-      } catch (error) {
-        console.error('Failed to load Arrakis mapping data:', error);
-        setApiError('Unable to connect to the Arrakis database.');
-      } finally {
-        setLoading(false);
+      if (active) {
+        setThreatApiState('unavailable');
       }
     }
+  }
 
-    loadMappingData();
-  }, []);
+  loadThreatMapData();
 
-  useEffect(() => {
-    let active = true;
-    async function loadThreatMapData() {
-      try {
-        const result = await getThreatMapDemo(DEMO_SITE_IDS_BY_REGION);
-        const updates = result?.map?.siteRiskUpdates;
-        const expectedIds = Object.values(DEMO_SITE_IDS_BY_REGION);
-        const returnedIds = new Set(
-          Array.isArray(updates) ? updates.map((update) => update.siteId) : [],
-        );
-        if (result?.data_source !== 'fictional_simulation' ||
-            expectedIds.some((id) => !returnedIds.has(id)) ||
-            result?.map?.unresolvedSiteIds?.length) {
-          throw new Error('Threat map response does not resolve its declared map sites');
-        }
-        if (active) {
-          setThreatRiskUpdates(updates);
-          setThreatApiState('available');
-        }
-      } catch (error) {
-        console.error('Failed to load threat map assessment; retaining local demo overlays:', error);
-        if (active) setThreatApiState('unavailable');
-      }
-    }
-
-    loadThreatMapData();
-    return () => {
-      active = false;
-    };
-  }, []);
+  return () => {
+    active = false;
+  };
+}, []);
 
   const toggleFilter = (filterId) => {
     setSelectedFilters((current) => {
@@ -318,11 +447,18 @@ export default function ArrakisScan({ onBack, onProceed }) {
             </div>
           </div>
           <SelectedLocationPanel
-          location={selectedLocation}
-          onProceed={onProceed}
+            location={selectedLocation}
+            onProceed={onProceed}
+            threatAssessments={threatAssessments}
+            threatLoading={threatLoading}
+            threatError={threatError}
+            creatingAssessment={creatingAssessment}
+            createAssessmentError={createAssessmentError}
+            onCreateAssessment={handleCreateThreatAssessment}
           />
         </div>
       </div>
     </main>
   );
 }
+

@@ -1156,3 +1156,30 @@
 .arrakis-location-caution {
   font-size: 0.66rem;
 }
+
+.arrakis-threat-panel {
+  margin-top: 24px;
+  padding: 18px;
+  border: 1px solid rgba(201, 151, 77, 0.4);
+  background: rgba(30, 19, 10, 0.7);
+}
+
+.arrakis-threat-panel h3 {
+  margin-bottom: 18px;
+  color: #d9ad69;
+  letter-spacing: 2px;
+}
+
+.arrakis-threat-panel article {
+  display: block;
+  padding: 16px 0;
+  border-bottom: 1px solid rgba(201, 151, 77, 0.2);
+}
+
+.arrakis-threat-panel article p {
+  display: block;
+  margin: 10px 0;
+  line-height: 1.6;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
