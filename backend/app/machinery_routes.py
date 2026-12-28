@@ -67,6 +67,7 @@ def create_machinery(record: MachineryRecord):
 
     db.machinery.insert_one(data)
 
+    data.pop("_id", None)
     data.pop("created_at", None)
 
     return {
@@ -89,7 +90,7 @@ def update_machinery(
         )
 
     if data["site"] != "Unassigned":
-        site_id = data["site"].split(" · ")[0]
+        site_id = data["site"].split(maxsplit=1)[0]
         if not db.extraction_sites.find_one({"site_id": site_id}):
             raise HTTPException(
                 status_code=400,
