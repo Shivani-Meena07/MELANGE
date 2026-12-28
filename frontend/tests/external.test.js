@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeSites, normalizeThreats, normalizeFleet, MAX_PER_KIND } from '../src/components/arrakis-map/data/adapter.js';
+import {
+  applySiteRiskUpdates,
+  normalizeSites,
+  normalizeThreats,
+  normalizeFleet,
+  riskUpdatesToThreats,
+  MAX_PER_KIND,
+} from '../src/components/arrakis-map/data/adapter.js';
 
 const position = Object.freeze({ x: -10, z: 15 });
 const sites = normalizeSites([{ id: 'A', ...position }]);
@@ -27,6 +34,48 @@ test('threat limits are independent and malformed events do not consume slots', 
     assert.equal(result.filter(item => item.kind === kind).length, MAX_PER_KIND);
     assert.ok(result.some(item => item.id === kind + '0'));
   }
+});
+
+test('engine risk updates join by exact site ID and retain map-owned coordinates', () => {
+  const mapSites = normalizeSites([
+    { id: 'SP-742', x: -12, z: 8, environmentalRiskLevel: 20 },
+    { id: 'SP-743', x: 14, z: -6, environmentalRiskLevel: 12 },
+  ]);
+  const updates = [
+    { siteId: 'SP-742', stormRiskIndex: 85, wormRiskIndex: 22, environmentalRiskLevel: 85,
+      severity: 'Critical', arrivalMinutes: 30 },
+    { siteId: 'UNKNOWN', stormRiskIndex: 99, wormRiskIndex: 99, environmentalRiskLevel: 99,
+      severity: 'Critical', arrivalMinutes: 0 },
+  ];
+
+  const sitesWithRisk = applySiteRiskUpdates(mapSites, updates);
+  assert.deepEqual(
+    sitesWithRisk.map(({ id, x, z, environmentalRiskLevel, environmentalRisk }) =>
+      ({ id, x, z, environmentalRiskLevel, environmentalRisk })),
+    [
+      { id: 'SP-742', x: -12, z: 8, environmentalRiskLevel: 85, environmentalRisk: 'High' },
+      { id: 'SP-743', x: 14, z: -6, environmentalRiskLevel: 12, environmentalRisk: 'Low' },
+    ],
+  );
+  const events = riskUpdatesToThreats(sitesWithRisk, updates);
+  assert.deepEqual(events.map(({ id, kind, position, severity }) =>
+    ({ id, kind, position, severity })), [
+    { id: 'SP-742-storm-risk', kind: 'storm', position: { x: -12, z: 8 }, severity: .85 },
+    { id: 'SP-742-worm-risk', kind: 'worm', position: { x: -12, z: 8 }, severity: .22 },
+  ]);
+});
+
+test('site risk threat overlays remain within independent renderer limits', () => {
+  const mapSites = normalizeSites(Array.from({ length: 5 }, (_, i) =>
+    ({ id: `SP-${i}`, x: i, z: i })));
+  const updates = mapSites.map(site => ({
+    siteId: site.id, stormRiskIndex: 90 - site.x, wormRiskIndex: 80 - site.x,
+    environmentalRiskLevel: 90 - site.x, severity: 'Critical', arrivalMinutes: 0,
+  }));
+  const events = riskUpdatesToThreats(mapSites, updates);
+  assert.equal(events.filter(event => event.kind === 'storm').length, MAX_PER_KIND);
+  assert.equal(events.filter(event => event.kind === 'worm').length, MAX_PER_KIND);
+  assert.equal(events[0].id, 'SP-0-storm-risk');
 });
 
 test('shields and missions join by identity, retain zero values and clear on removal', () => {

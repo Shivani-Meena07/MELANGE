@@ -2,11 +2,20 @@
 export const MAX_PER_KIND = 4;
 const states = new Set(['moving', 'harvesting', 'idle', 'unloading', 'evacuating', 'disabled']);
 const statuses = new Set(['Active', 'Surveyed', 'Restricted']);
+const severities = new Set(['Low', 'Moderate', 'High', 'Critical']);
 const text = value => typeof value === 'string' ? value.trim() : '';
 const within = (v, max = 1) => Number.isFinite(v) && v >= 0 && v <= max;
 const fraction = value => within(value) ? value : null;
 const point = p => Number.isFinite(p?.x) && Math.abs(p.x) <= 48 &&
   Number.isFinite(p?.z) && Math.abs(p.z) <= 40;
+const riskBand = value => value >= 67 ? 'High' : value >= 34 ? 'Moderate' : 'Low';
+
+function validRiskUpdate(row) {
+  return row && typeof row.siteId === 'string' && row.siteId.trim() === row.siteId &&
+    row.siteId.length > 0 && within(row.stormRiskIndex, 100) &&
+    within(row.wormRiskIndex, 100) && within(row.environmentalRiskLevel, 100) &&
+    severities.has(row.severity);
+}
 
 function records(rows, parse) {
   const result = new Map();
@@ -35,6 +44,65 @@ export function normalizeSites(rows) {
       estimatedAvailability: text(row.estimatedAvailability), caution: text(row.caution),
     };
   });
+}
+
+export function applySiteRiskUpdates(sites, updates) {
+  const bySiteId = new Map();
+  if (Array.isArray(updates)) {
+    for (const update of updates) {
+      if (validRiskUpdate(update) && !bySiteId.has(update.siteId)) {
+        bySiteId.set(update.siteId, update);
+      }
+    }
+  }
+
+  return sites.map(site => {
+    const update = bySiteId.get(site.id);
+    if (!update) return site;
+    return {
+      ...site,
+      environmentalRiskLevel: update.environmentalRiskLevel,
+      environmentalRisk: riskBand(update.environmentalRiskLevel),
+      threatRisk: {
+        severity: update.severity,
+        stormRiskIndex: update.stormRiskIndex,
+        wormRiskIndex: update.wormRiskIndex,
+        arrivalMinutes: Number.isInteger(update.arrivalMinutes) && update.arrivalMinutes >= 0
+          ? update.arrivalMinutes : null,
+      },
+    };
+  });
+}
+
+export function riskUpdatesToThreats(sites, updates) {
+  const sitesById = new Map(sites.map(site => [site.id, site]));
+  const events = { storm: [], worm: [] };
+  if (!Array.isArray(updates)) return [];
+
+  for (const update of updates) {
+    if (!validRiskUpdate(update)) continue;
+    const site = sitesById.get(update.siteId);
+    if (!site || !point(site)) continue;
+    for (const [kind, score] of [
+      ['storm', update.stormRiskIndex],
+      ['worm', update.wormRiskIndex],
+    ]) {
+      if (score === 0) continue;
+      events[kind].push({
+        id: `${site.id}-${kind}-risk`,
+        kind,
+        label: `${kind === 'storm' ? 'Sandstorm' : 'Sandworm'} risk · ${site.id}`,
+        active: true,
+        position: { x: site.x, z: site.z },
+        radius: 2.5,
+        severity: score / 100,
+      });
+    }
+  }
+
+  return Object.values(events).flatMap(rows => rows
+    .sort((a, b) => b.severity - a.severity || a.id.localeCompare(b.id))
+    .slice(0, MAX_PER_KIND));
 }
 
 export function normalizeThreats(rows) {

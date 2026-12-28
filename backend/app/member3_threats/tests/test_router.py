@@ -7,6 +7,13 @@ from app.member3_threats.dev_app import app
 from src.threat_engine import demo, regional, service
 
 BASE = "/api/threats"
+MAP_SITE_IDS = {
+    "ND": "SP-743",
+    "EB": "SP-762",
+    "CB": "SP-742",
+    "SR": "SP-765",
+    "WE": "SP-748",
+}
 
 
 def payload(name="protected"):
@@ -135,7 +142,8 @@ class RouterTests(unittest.TestCase):
         paths = self.client.get("/openapi.json").json()["paths"]
         self.assertEqual(set(paths), {BASE + part for part in
                          ("/simulate", "/scenarios", "/scenarios/{scenario_id}",
-                          "/regions/simulate", "/regions/demo", "/dashboard", "/dashboard/demo")})
+                          "/regions/simulate", "/regions/demo", "/dashboard", "/dashboard/demo",
+                          "/map/demo")})
         self.assertIn("422", paths[BASE + "/simulate"]["post"]["responses"])
         self.assertIn("404", paths[BASE + "/scenarios/{scenario_id}"]["get"]["responses"])
         self.assertIn("Swagger UI", self.client.get("/docs").text)
@@ -178,6 +186,31 @@ class RouterTests(unittest.TestCase):
         self.assertEqual(data["dashboard"]["forecast"]["arrivalLabel"], "30m")
         self.assertEqual(len(data["map"]["unresolvedSiteIds"]), 5)
         self.assertEqual(self.client.get(url, params={"selected_site_id": "absent"}).status_code, 422)
+
+    def test_map_demo_uses_supplied_site_ids(self):
+        response = self.client.post(BASE + "/map/demo", json={"site_ids_by_region": MAP_SITE_IDS})
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual(body["data_source"], "fictional_simulation")
+        self.assertIn("synthetic", body["label"])
+        self.assertEqual(
+            {update["siteId"] for update in body["map"]["siteRiskUpdates"]},
+            set(MAP_SITE_IDS.values()),
+        )
+        self.assertEqual(body["map"]["unresolvedSiteIds"], [])
+        self.assertFalse(body["map"]["spatialEventDataAvailable"])
+
+    def test_map_demo_rejects_missing_or_duplicate_site_ids(self):
+        missing_region = dict(MAP_SITE_IDS)
+        del missing_region["WE"]
+        duplicate_site = dict(MAP_SITE_IDS, WE="SP-743")
+        for mapping in (missing_region, duplicate_site):
+            with self.subTest(mapping=mapping):
+                result = self.client.post(
+                    BASE + "/map/demo",
+                    json={"site_ids_by_region": mapping},
+                )
+                self.assertEqual(result.status_code, 422)
 
     def test_dashboard_post(self):
         body = {"sites": [payload("depleted")], "selected_site_id": "DEMO-A",

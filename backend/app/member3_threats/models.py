@@ -136,6 +136,10 @@ class DashboardInput(RegionalSimulation):
     known_map_site_ids: frozenset[Identifier] = frozenset()
 
 
+class MapDemoInput(Input):
+    site_ids_by_region: dict[Identifier, Identifier]
+
+
 class DashboardResult(BaseModel):
     status: Literal["success"] = "success"
     saved_to_database: Literal[False] = False

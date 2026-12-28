@@ -1,5 +1,11 @@
 import { demoSites, demoFleet, demoThreats } from './data/demo.js';
-import { normalizeSites, normalizeFleet, normalizeThreats } from './data/adapter.js';
+import {
+  applySiteRiskUpdates,
+  normalizeSites,
+  normalizeFleet,
+  normalizeThreats,
+  riskUpdatesToThreats,
+} from './data/adapter.js';
 import MapFallback from './MapFallback.jsx';
 import { Component, lazy, Suspense, useMemo } from 'react';
 import './arrakis-map.css';
@@ -37,16 +43,25 @@ function supportsTerrain() {
 }
 
 const noop = () => {};
+const EMPTY_UPDATES = [];
 
 export default function ArrakisMap({
   sites, machinery, threats, shields, missions, activeFilters, selectedId,
-  onSelect, onReady, demoMode = false,
+  onSelect, onReady, demoMode = false, siteRiskUpdates,
 }) {
   const demo = demoMode === true;
-  const locations = useMemo(() => demo ? demoSites : normalizeSites(sites), [demo, sites]);
+  const riskUpdates = Array.isArray(siteRiskUpdates) ? siteRiskUpdates : EMPTY_UPDATES;
+  const baseLocations = useMemo(() => demo ? demoSites : normalizeSites(sites), [demo, sites]);
+  const locations = useMemo(
+    () => applySiteRiskUpdates(baseLocations, riskUpdates),
+    [baseLocations, riskUpdates],
+  );
   const fleet = useMemo(() => demo ? demoFleet : normalizeFleet(locations, machinery, shields, missions),
     [demo, locations, machinery, shields, missions]);
-  const events = useMemo(() => demo ? demoThreats : normalizeThreats(threats), [demo, threats]);
+  const events = useMemo(() => {
+    if (riskUpdates.length) return normalizeThreats(riskUpdatesToThreats(locations, riskUpdates));
+    return demo ? demoThreats : normalizeThreats(threats);
+  }, [demo, locations, riskUpdates, threats]);
   const filters = useMemo(() => new Set(activeFilters instanceof Set || Array.isArray(activeFilters)
     ? activeFilters : ['resource-rich']), [activeFilters]);
   const props = {

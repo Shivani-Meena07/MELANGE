@@ -1,5 +1,7 @@
 """Non-persistent threat simulations. No shared app or database imports."""
 
+from dataclasses import replace
+
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
@@ -7,7 +9,8 @@ from fastapi.routing import APIRoute
 from src.threat_engine import demo, presentation, regional, service
 
 from .adapters import snapshot
-from .models import Catalog, DashboardInput, DashboardResult, RegionalSimulation, Result, Scenario, Simulation
+from .models import (Catalog, DashboardInput, DashboardResult, MapDemoInput,
+                     RegionalSimulation, Result, Scenario, Simulation)
 
 
 class SimulationRoute(APIRoute):
@@ -108,6 +111,45 @@ def dashboard_demo(selected_site_id: str | None = None, selected_region_id: str 
     return _dashboard(demo.regional_snapshots(), "fictional_simulation", demo.REGIONAL_LABEL,
                       selected_site_id=selected_site_id, selected_region_id=selected_region_id,
                       visibility_reference_m=visibility_reference_m)
+
+
+def _mapped_demo_snapshots(site_ids_by_region):
+    sites = demo.regional_snapshots()
+    expected_regions = {site.region_id for site in sites}
+    if set(site_ids_by_region) != expected_regions:
+        raise ValueError("Supply one map site ID for every demonstration region")
+
+    site_ids = tuple(site_ids_by_region.values())
+    if len(set(site_ids)) != len(site_ids):
+        raise ValueError("Map site IDs must be unique")
+
+    mapped = []
+    for site in sites:
+        site_id = site_ids_by_region[site.region_id]
+        operations = tuple(
+            replace(operation, site_id=site_id)
+            for operation in (site.operations or ())
+        )
+        device = site.device
+        if device is not None:
+            device = replace(device, spec=replace(device.spec, site_id=site_id))
+        mapped.append(replace(site, site_id=site_id, operations=operations, device=device))
+    return tuple(mapped)
+
+
+@router.post("/map/demo", response_model=DashboardResult)
+def map_demo(payload: MapDemoInput):
+    """Run fictional regional inputs against exact IDs supplied by the frontend map."""
+    try:
+        sites = _mapped_demo_snapshots(payload.site_ids_by_region)
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+    label = (
+        f"{demo.LABEL} Regional measurements are synthetic; map site IDs are supplied "
+        "by the frontend. Coordinates remain owned by the map."
+    )
+    return _dashboard(sites, "fictional_simulation", label,
+                      known_map_site_ids=payload.site_ids_by_region.values())
 
 
 @router.post("/dashboard", response_model=DashboardResult)

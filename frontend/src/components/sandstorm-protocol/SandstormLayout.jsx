@@ -41,6 +41,7 @@ function ProtocolHeader({ onBack }) {
 export default function SandstormLayout({
   onBack,
   notice,
+  dataStatus,
   children,
 }) {
   return (
@@ -48,6 +49,15 @@ export default function SandstormLayout({
       <div className="spice-operations__frame" aria-hidden="true" />
       <div className="spice-operations__shell">
         <ProtocolHeader onBack={onBack} />
+        {dataStatus && (
+          <div
+            className={`sandstorm-data-source sandstorm-data-source--${dataStatus.tone}`}
+            role="status"
+            aria-live="polite"
+          >
+            {dataStatus.label}
+          </div>
+        )}
         <div className="spice-operations__body spice-operations__body--dashboard">
           <div className="spice-content">
             {children}

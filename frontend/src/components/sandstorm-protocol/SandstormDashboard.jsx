@@ -6,6 +6,8 @@ import ResponseSection from './ResponseSection.jsx';
 import SafetySection from './SafetySection.jsx';
 
 export default function SandstormDashboard({
+  threatDashboard,
+  alertSource,
   controls,
   onControl,
   alerts,
@@ -44,6 +46,7 @@ export default function SandstormDashboard({
   return (
     <div className="sandstorm-dashboard">
       <ForecastSection
+        threatDashboard={threatDashboard}
         controls={controls}
         onControl={onControl}
         onNavigate={navigateToSection}
@@ -51,6 +54,7 @@ export default function SandstormDashboard({
       <AlertsSection
         sectionRef={(node) => { refs.current.alerts = node; }}
         alerts={alerts}
+        alertSource={alertSource}
         selectedAlertId={selectedAlertId}
         onSelectAlert={onSelectAlert}
         onUpdateStatus={onUpdateAlertStatus}

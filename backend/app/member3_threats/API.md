@@ -1,23 +1,32 @@
 # Member 3 simulation adapter
 
-Independent FastAPI router for the Phase 8 service. All assessments are fictional
-and advisory. There are no database calls, saved records or equipment commands.
-The development app registers only this router. It does not import app.main.
+FastAPI adapter for the Phase 8 service. All assessments are fictional and
+advisory. There are no database calls, saved records or equipment commands.
+The router is registered once in the main `app.main` application. The standalone
+development app remains available for isolated threat-service work.
 
 ## Run locally
 
-Use Python 3.13.5 with FastAPI 0.129.0, Pydantic 2.12.5 and Uvicorn 0.41.0.
-FastAPI TestClient also needs HTTPX (tested with 0.29.0). These are the provided
-environment versions, not new dependency pins. From the repository root:
+Install the shared backend requirements. For the main application, configure
+`backend/.env` from `.env.example` and start it from the `backend` directory:
 
 ```powershell
 Set-Location backend
+python -m pip install -r requirements.txt
+python -B -m uvicorn app.main:app --host 127.0.0.1 --port 8080
+```
+
+The existing database routes need a reachable MongoDB instance. Threat routes
+do not use MongoDB. For isolated development, start the standalone app instead:
+
+```powershell
 python -B -m uvicorn app.member3_threats.dev_app:app --host 127.0.0.1 --port 8000
 ```
 
-Swagger UI is at http://127.0.0.1:8000/docs and the schema at
-http://127.0.0.1:8000/openapi.json. Keep this unauthenticated demo local.
-The working directory matters because the adapter imports src.threat_engine.
+Swagger UI and the schema are at `/docs` and `/openapi.json` on the selected
+app's port. Both apps allow the local Vite origins on ports 5173 and 5174. Keep
+these unauthenticated development apps local. The working directory matters
+because the adapter imports `src.threat_engine`.
 
 ## Endpoints
 
@@ -28,6 +37,9 @@ The working directory matters because the adapter imports src.threat_engine.
 | POST /api/threats/simulate | Assess one caller-supplied snapshot, or 422 for invalid input |
 | POST /api/threats/regions/simulate | Assess a synchronized batch of site snapshots |
 | GET /api/threats/regions/demo | Run the fictional five-region demo with provisional site IDs |
+| GET /api/threats/dashboard/demo | Project the fictional regional demo for SANDSTORM PROTOCOL |
+| POST /api/threats/dashboard | Project a caller-supplied regional assessment and exact map-site IDs |
+| POST /api/threats/map/demo | Run the fictional demo using map site IDs supplied by the frontend |
 
 Scenario IDs are normal, approaching, protected, depleted, worm, simultaneous
 and missing. The CLI option all is not an individual scenario ID.
@@ -106,9 +118,39 @@ is inferred.
   service.to_data output, including forecasts, shield, impact, primary,
   alternatives, alerts and uncertainties. Unknown results remain JSON null.
   HTTP 422 detail contains field errors or a domain validation message.
-* The router owns its /api/threats prefix. Future registration should include
-  app.member3_threats.router.router once without another prefix. Member 4's
-  persistent endpoints are separate. No shared registration is included here.
+* The router owns its `/api/threats` prefix and is registered once by both the
+  main application and the separate standalone development app. Do not include
+  it more than once in either app. Other persistent endpoints remain separate.
+
+## Map demo bridge
+
+`POST /api/threats/map/demo` accepts one unique frontend map-site ID for each
+regional demo input. The response is the standard dashboard envelope with
+`data_source: "fictional_simulation"`; `map.siteRiskUpdates` uses the supplied
+IDs, and `map.unresolvedSiteIds` is empty when those IDs were supplied
+correctly. The endpoint does not generate coordinates. The frontend joins each
+update by exact site ID and keeps the map's own sector coordinates. These
+regional measurements and site-to-region associations are synthetic and must
+not be treated as live telemetry.
+
+`map.spatialEventDataAvailable` remains false: the engine does not model
+geographic storm paths or sandworm event locations. The map can visualize the
+engine's site-level risk indices at the matched site locations, but that is not
+a physical event footprint.
+
+Example request:
+
+```json
+{
+  "site_ids_by_region": {
+    "ND": "SP-743",
+    "EB": "SP-762",
+    "CB": "SP-742",
+    "SR": "SP-765",
+    "WE": "SP-748"
+  }
+}
+```
 
 ## Regional requests
 
