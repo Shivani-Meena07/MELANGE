@@ -1,3 +1,4 @@
+
 import React from "react";
 import ArrakisGlyph from "./ArrakisGlyph.jsx";
 
@@ -53,9 +54,11 @@ export default function SelectedLocationPanel({
             <strong>{location.resourcePotential}%</strong>
           </span>
         </DataRow>
+
         <DataRow label="Estimated Availability">
           <strong>{location.estimatedAvailability}</strong>
         </DataRow>
+
         <DataRow label="Environmental Risk">
           <span className="arrakis-data-meter">
             <span
@@ -74,6 +77,7 @@ export default function SelectedLocationPanel({
             <strong>{location.environmentalRisk}</strong>
           </span>
         </DataRow>
+
         <DataRow label="Site Status">
           <strong className="arrakis-site-status">
             <span aria-hidden="true" />
@@ -86,17 +90,23 @@ export default function SelectedLocationPanel({
 
       <section className="arrakis-threat-panel">
         <h3>THREAT INTELLIGENCE</h3>
-        <button
-  type="button"
-  onClick={onCreateAssessment}
-  disabled={creatingAssessment || threatLoading}
->
-  {creatingAssessment ? 'GENERATING...' : 'RUN NEW THREAT ASSESSMENT'}
-</button>
 
-{createAssessmentError && (
-  <p className="arrakis-threat-error">{createAssessmentError}</p>
-)}
+        <button
+          type="button"
+          onClick={onCreateAssessment}
+          disabled={creatingAssessment || threatLoading}
+        >
+          {creatingAssessment
+            ? "GENERATING..."
+            : "RUN NEW THREAT ASSESSMENT"}
+        </button>
+
+        {createAssessmentError && (
+          <p className="arrakis-threat-error">
+            {createAssessmentError}
+          </p>
+        )}
+
         {threatLoading ? (
           <p>Loading threat assessments...</p>
         ) : threatError ? (
@@ -106,7 +116,8 @@ export default function SelectedLocationPanel({
         ) : (
           <div>
             <p>
-              Total assessments: <strong>{threatAssessments.length}</strong>
+              Total assessments:{" "}
+              <strong>{threatAssessments.length}</strong>
             </p>
 
             {threatAssessments.map((item, index) => {
@@ -115,33 +126,44 @@ export default function SelectedLocationPanel({
               const worm = assessment.worm || {};
               const response = assessment.primary || {};
 
-return (
-  <article className="arrakis-threat-assessment" key={item._id || index}>
-    <h4>Assessment {index + 1}</h4>
+              return (
+                <article
+                  className="arrakis-threat-assessment"
+                  key={item._id || index}
+                >
+                  <h4>Assessment {index + 1}</h4>
 
-    <div className="arrakis-threat-summary">
-      <p>
-        <strong>Sandstorm:</strong> {storm.severity || 'N/A'}
-      </p>
-      <p>
-        <strong>Sandworm:</strong> {worm.severity || 'N/A'}
-      </p>
-      <p>
-        <strong>Recommendation:</strong> {response.action || 'N/A'}
-      </p>
-    </div>
+                  <div className="arrakis-threat-summary">
+                    <p>
+                      <strong>Sandstorm:</strong>{" "}
+                      {storm.severity || "N/A"}
+                    </p>
+                    <p>
+                      <strong>Sandworm:</strong>{" "}
+                      {worm.severity || "N/A"}
+                    </p>
+                    <p>
+                      <strong>Recommendation:</strong>{" "}
+                      {response.action || "N/A"}
+                    </p>
+                  </div>
 
-    <p className="arrakis-threat-explanation">
-      {response.explanation || 'No explanation available.'}
-    </p>
+                  <p className="arrakis-threat-explanation">
+                    {response.explanation ||
+                      "No explanation available."}
+                  </p>
 
-    <div className="arrakis-threat-arrivals">
-      <p>Storm arrival: {storm.arrival_minutes ?? 'N/A'} minutes</p>
-      <p>Sandworm arrival: {worm.arrival_minutes ?? 'N/A'} minutes</p>
-    </div>
-  </article>
-);
-);
+                  <div className="arrakis-threat-arrivals">
+                    <p>
+                      Storm arrival:{" "}
+                      {storm.arrival_minutes ?? "N/A"} minutes
+                    </p>
+                    <p>
+                      Sandworm arrival:{" "}
+                      {worm.arrival_minutes ?? "N/A"} minutes
+                    </p>
+                  </div>
+                </article>
               );
             })}
           </div>

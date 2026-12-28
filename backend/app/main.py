@@ -5,6 +5,8 @@ from fastapi import FastAPI, HTTPException
 from app.database import check_connection, db
 from app.threat_routes import router as threat_router
 from app.machinery_routes import router as machinery_router
+from app.maintenance_routes import router as maintenance_router
+from app.water_routes import router as water_router
 
 app = FastAPI(
     title="MELANGE API",
@@ -14,12 +16,17 @@ app = FastAPI(
 
 app.include_router(threat_router)
 app.include_router(machinery_router)
+app.include_router(maintenance_router)
+app.include_router(water_router)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
                     "http://localhost:5173",
-                    "http://localhost:5174",],
+                    "http://localhost:5174",
+                    "http://localhost:5175",
+                    "http://localhost:5176",
+                    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
