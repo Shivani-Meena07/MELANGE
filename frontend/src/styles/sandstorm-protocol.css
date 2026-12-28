@@ -19,6 +19,28 @@
   background: linear-gradient(95deg, rgb(166 94 39 / 27%), rgb(62 39 23 / 60%));
 }
 
+.sandstorm-data-source {
+  margin: 0 12px 8px;
+  padding: 8px 12px;
+  border: 1px solid rgb(184 127 67 / 31%);
+  color: #d7bc91;
+  background: rgb(35 23 14 / 82%);
+  font-family: 'DM Mono', 'Courier New', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+}
+
+.sandstorm-data-source--api {
+  border-color: rgb(136 165 109 / 44%);
+  color: #c9d4ad;
+}
+
+.sandstorm-data-source--fallback {
+  border-color: rgb(210 118 69 / 48%);
+  color: #edb28c;
+}
+
 .sandstorm-protocol .spice-stat-grid {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
@@ -319,6 +341,7 @@
 .sandstorm-badge--evacuating,
 .sandstorm-badge--caution,
 .sandstorm-badge--acknowledged,
+.sandstorm-badge--predicted,
 .sandstorm-badge--standby,
 .sandstorm-badge--suspended {
   border-color: rgb(217 154 69 / 44%);

@@ -43,7 +43,7 @@ function CountChart({ data, label }) {
   );
 }
 
-export function AtmosphericChart({ data }) {
+export function AtmosphericChart({ data, windMaxKmh = 100 }) {
   const plotWidth = WIDTH - PADDING.left - PADDING.right;
   const plotHeight = HEIGHT - PADDING.top - PADDING.bottom;
   const series = [
@@ -53,7 +53,8 @@ export function AtmosphericChart({ data }) {
   ];
   const pointsFor = (key) => data.map((item, index) => {
     const x = PADDING.left + (index / Math.max(1, data.length - 1)) * plotWidth;
-    const y = PADDING.top + (1 - item[key] / 100) * plotHeight;
+    const maximum = key === 'wind' ? windMaxKmh : 100;
+    const y = PADDING.top + (1 - item[key] / maximum) * plotHeight;
     return `${x},${y}`;
   }).join(' ');
 

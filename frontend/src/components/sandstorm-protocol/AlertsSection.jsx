@@ -21,6 +21,7 @@ const ALERT_COLUMNS = [
 export default function AlertsSection({
   sectionRef,
   alerts,
+  alertSource,
   selectedAlertId,
   onSelectAlert,
   onUpdateStatus,
@@ -88,7 +89,7 @@ export default function AlertsSection({
       <div className="sandstorm-management-grid">
         <ProtocolPanel
           className="sandstorm-list-panel"
-          eyebrow="LOCAL DEMO REGISTER"
+          eyebrow={alertSource === 'api' ? 'THREAT ENGINE PREDICTIONS' : 'LOCAL DEMO REGISTER'}
           title="Environmental Alerts"
           action={<span className="sandstorm-panel-code">{filteredAlerts.length} MATCHING</span>}
         >
@@ -96,7 +97,14 @@ export default function AlertsSection({
             <SearchField value={search} onChange={setSearch} placeholder="Search alerts or regions" />
             <FilterSelect label="All severities" value={severity} options={THREAT_LEVELS} onChange={setSeverity} />
             <FilterSelect label="All regions" value={region} options={REGIONS} onChange={setRegion} />
-            <FilterSelect label="All statuses" value={status} options={['Active', 'Acknowledged', 'Resolved']} onChange={setStatus} />
+            <FilterSelect
+              label="All statuses"
+              value={status}
+              options={alertSource === 'api'
+                ? ['Predicted', 'Acknowledged', 'Resolved']
+                : ['Active', 'Acknowledged', 'Resolved']}
+              onChange={setStatus}
+            />
           </div>
           <ProtocolTable
             columns={columns}
@@ -105,7 +113,11 @@ export default function AlertsSection({
             onSelect={onSelectAlert}
             emptyMessage="No alerts match the current search and filters."
           />
-          <p className="spice-table-note">Alert records are simulated and remain local to this interface.</p>
+          <p className="spice-table-note">
+            {alertSource === 'api'
+              ? 'Predictions come from the fictional threat-engine API. Acknowledgements and resolutions remain local; no alert lifecycle service is connected.'
+              : 'Alert records are simulated and remain local to this interface.'}
+          </p>
         </ProtocolPanel>
 
         <ProtocolPanel
@@ -121,7 +133,9 @@ export default function AlertsSection({
               <DetailRows
                 items={[
                   { label: 'Affected Region', value: selectedAlert.region },
+                  { label: 'Threat Type', value: selectedAlert.threatKind || 'Environmental' },
                   { label: 'Detected', value: selectedAlert.detected },
+                  ...(selectedAlert.arrival ? [{ label: 'Forecast Arrival', value: selectedAlert.arrival }] : []),
                   { label: 'Status', value: <ProtocolBadge value={selectedAlert.status} /> },
                   { label: 'Potential Consequences', value: selectedAlert.consequences },
                   { label: 'Recommended Precautions', value: selectedAlert.precautions },

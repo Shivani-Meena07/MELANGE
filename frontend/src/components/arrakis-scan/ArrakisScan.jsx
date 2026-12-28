@@ -1,5 +1,6 @@
 import { adaptSiteMetadata } from '../arrakis-map/data/siteAdapter.js';
 import { demoSites } from '../arrakis-map/data/demo.js';
+import { applySiteRiskUpdates } from '../arrakis-map/data/adapter.js';
 import React, { useEffect, useState } from 'react';
 import ArrakisGlyph from './ArrakisGlyph.jsx';
 import ArrakisMap from '../arrakis-map/ArrakisMap.jsx';
@@ -17,8 +18,17 @@ import {
   getRegions,
   getExtractionSites,
   getExtractionSite,
+  getThreatMapDemo,
 } from '../../services/api.js';
 import '../../styles/arrakis-scan.css';
+
+const DEMO_SITE_IDS_BY_REGION = {
+  ND: 'SP-743',
+  EB: 'SP-762',
+  CB: 'SP-742',
+  SR: 'SP-765',
+  WE: 'SP-748',
+};
 
 function ArrakisHeader({ onBack }) {
   return (
@@ -165,10 +175,22 @@ export default function ArrakisScan({ onBack, onProceed }) {
   const [regions, setRegions] = useState([]);
   const [sites, setSites] = useState([]);
   const [initialLocation, setInitialLocation] = useState(SAMPLE_LOCATION);
-  const [selectedSite, setSelectedSite] = useState(null);
-  const selectedLocation = selectedSite ?? initialLocation;
+  const [selectedSiteId, setSelectedSiteId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState('');
+  const [threatRiskUpdates, setThreatRiskUpdates] = useState([]);
+  const [threatApiState, setThreatApiState] = useState('loading');
+
+  const displayedSites = applySiteRiskUpdates(demoSites, threatRiskUpdates);
+  const selectedMapSite = displayedSites.find(
+    (site) => site.id === (selectedSiteId ?? SAMPLE_LOCATION.id),
+  );
+  const selectedLocation = selectedMapSite
+    ? {
+        ...selectedMapSite,
+        type: selectedSiteId ? selectedMapSite.type : initialLocation.type,
+      }
+    : initialLocation;
 
   useEffect(() => {
     async function loadMappingData() {
@@ -204,6 +226,37 @@ export default function ArrakisScan({ onBack, onProceed }) {
     loadMappingData();
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    async function loadThreatMapData() {
+      try {
+        const result = await getThreatMapDemo(DEMO_SITE_IDS_BY_REGION);
+        const updates = result?.map?.siteRiskUpdates;
+        const expectedIds = Object.values(DEMO_SITE_IDS_BY_REGION);
+        const returnedIds = new Set(
+          Array.isArray(updates) ? updates.map((update) => update.siteId) : [],
+        );
+        if (result?.data_source !== 'fictional_simulation' ||
+            expectedIds.some((id) => !returnedIds.has(id)) ||
+            result?.map?.unresolvedSiteIds?.length) {
+          throw new Error('Threat map response does not resolve its declared map sites');
+        }
+        if (active) {
+          setThreatRiskUpdates(updates);
+          setThreatApiState('available');
+        }
+      } catch (error) {
+        console.error('Failed to load threat map assessment; retaining local demo overlays:', error);
+        if (active) setThreatApiState('unavailable');
+      }
+    }
+
+    loadThreatMapData();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const toggleFilter = (filterId) => {
     setSelectedFilters((current) => {
       const next = new Set(current);
@@ -225,11 +278,17 @@ export default function ArrakisScan({ onBack, onProceed }) {
       site.environmentalRiskLevel >= 67).length,
   };
   const dynamicStats = RESOURCE_STATS.map(stat => ({ ...stat, value: String(counts[stat.id]) }));
-  const dataNotice = apiError
+  const databaseNotice = apiError
     ? 'DATABASE OFFLINE · SIMULATED DATA'
     : loading
       ? 'CONNECTING TO ARRAKIS DATABASE...'
       : `DB · ${regions.length} REGIONS · ${sites.length} SITES · SIMULATED MAP`;
+  const threatNotice = threatApiState === 'available'
+    ? 'THREAT ENGINE · FICTIONAL SIMULATION'
+    : threatApiState === 'loading'
+      ? 'THREAT ENGINE CONNECTING...'
+      : 'THREAT ENGINE OFFLINE · LOCAL DEMO OVERLAYS';
+  const dataNotice = `${databaseNotice} · ${threatNotice}`;
 
   return (
     <main className="arrakis-scan" aria-label="Arrakis Scan resource mapping">
@@ -243,9 +302,10 @@ export default function ArrakisScan({ onBack, onProceed }) {
             <MapSection>
               <ArrakisMap
                 demoMode
+                siteRiskUpdates={threatRiskUpdates}
                 activeFilters={selectedFilters}
                 selectedId={selectedLocation.id}
-                onSelect={setSelectedSite}
+                onSelect={(site) => setSelectedSiteId(site.id)}
               />
             </MapSection>
             <div className="arrakis-map-tools">

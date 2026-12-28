@@ -27,6 +27,7 @@ Mount inside the existing MapSection or a relatively positioned parent with nonz
 | threats | array, empty | Independent active events in sector coordinates |
 | shields | array, empty | Protection linked by machineryId |
 | missions | array, empty | Read-only telemetry linked by machineryId |
+| siteRiskUpdates | array, empty | Optional risk updates joined to current sites by exact `siteId`; site positions remain map-owned. |
 | activeFilters | Set or array of strings, resource-rich only | Empty collection hides all overlays. Markers remain selectable. |
 | selectedId | string or null, null | Selected site. Unknown or removed IDs clear highlighting and readout. The owner clears its own panel. |
 | onSelect | function, optional | Receives the complete normalized site on click, keyboard selection or fallback selection. Store its ID and resolve future details from current data. |
@@ -144,7 +145,7 @@ The example is JSON. Pass each collection as its own prop. Times, equipment assi
 
 Only `data/demo.js` and its fixtures supply demo routes and operational scenarios. The shared display clock runs while an operational layer is visible and pauses when both are off. Hidden demo threats can still affect simulated shields. External mode never runs the demo sampling functions. Changing filters does not modify the parent's data. With reduced motion the local animation clock freezes and external positions update directly.
 
-Geometry persists across snapshots. Site changes update typed resource and risk buffers. Keep the sites array stable during high-frequency machinery updates. Full site changes recompute both fields. The renderer has no region streaming, persistence, scheduling, allocation logic or independent backend subscription. The scale bar remains decorative. Dense labels can still overlap. Test sustained performance and physical touch on presentation hardware.
+Geometry persists across snapshots. Site changes update typed resource and risk buffers. Keep the sites array stable during high-frequency machinery updates. Full site changes recompute both fields. The renderer has no region streaming, persistence, scheduling, allocation logic or independent backend subscription. `siteRiskUpdates` is supplied by the page: finite storm, worm and combined risk indices (0–100) update a site only when the exact `siteId` matches. Unknown IDs and invalid records are ignored. The map retains its own coordinates and uses the matching site's sector position for risk and threat indicators. Their fixed visual radius is not a modeled physical threat footprint; the engine does not provide event locations or threat radii. The integrated regional demo and its site-to-region associations are synthetic. The scale bar remains decorative. Dense labels can still overlap. Test sustained performance and physical touch on presentation hardware.
 
 ## Verification on shaina
 
