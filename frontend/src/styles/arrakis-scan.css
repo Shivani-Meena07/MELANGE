@@ -433,13 +433,22 @@
   background: rgb(20 13 8 / 88%);
 }
 
-.arrakis-map-controls > span {
+.arrakis-map-controls > button {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
   display: grid;
   height: 34px;
   place-items: center;
 }
 
-.arrakis-map-controls > span + span {
+.arrakis-map-controls > button:hover {
+  background: rgb(193 135 74 / 22%);
+}
+
+.arrakis-map-controls > button + button {
   border-top: 1px solid rgb(193 135 74 / 36%);
 }
 
@@ -896,7 +905,11 @@
 
   .arrakis-workspace {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(370px, 52vh) auto;
+    grid-template-rows: auto auto;
+  }
+
+  .arrakis-map-column {
+    grid-template-rows: max(350px, 42vh) auto;
   }
 
   .arrakis-location-panel {

@@ -4,6 +4,8 @@ import {
   PERSONNEL_RECORDS,
   RESPONSE_PLANS,
 } from '../../data/sandstormProtocolDemo.js';
+import { getThreatDashboardDemo } from '../../services/api.js';
+import { adaptThreatDashboard } from './threatAdapter.js';
 import ProtocolDialog from './ProtocolDialog.jsx';
 import SandstormDashboard from './SandstormDashboard.jsx';
 import SandstormLayout from './SandstormLayout.jsx';
@@ -19,6 +21,9 @@ function nextPlanId(plans) {
 
 export default function SandstormProtocol({ onBack }) {
   const [alerts, setAlerts] = useState(() => ALERT_RECORDS.map((alert) => ({ ...alert })));
+  const [apiAlertStatuses, setApiAlertStatuses] = useState({});
+  const [threatDashboard, setThreatDashboard] = useState(null);
+  const [threatApiState, setThreatApiState] = useState('loading');
   const [plans, setPlans] = useState(() => RESPONSE_PLANS.map((plan) => ({
     ...plan,
     objectives: [...plan.objectives],
@@ -34,6 +39,27 @@ export default function SandstormProtocol({ onBack }) {
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState('');
 
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadThreatDashboard() {
+      try {
+        const response = await getThreatDashboardDemo({ signal: controller.signal });
+        const dashboard = adaptThreatDashboard(response);
+        if (!controller.signal.aborted) {
+          setThreatDashboard(dashboard);
+          setThreatApiState('available');
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error('Failed to load threat dashboard; showing local demo data:', error);
+        setThreatApiState('unavailable');
+      }
+    }
+
+    loadThreatDashboard();
+    return () => controller.abort();
+  }, []);
+
   const closeModal = useCallback(() => setModal(null), []);
   const notify = useCallback((message) => setNotice(message), []);
   useEffect(() => {
@@ -43,6 +69,11 @@ export default function SandstormProtocol({ onBack }) {
   }, [notice]);
 
   const updateAlertStatus = (id, status) => {
+    if (threatDashboard) {
+      setApiAlertStatuses((current) => ({ ...current, [id]: status }));
+      notify(`${id} marked ${status.toLowerCase()} locally; prediction lifecycle is not connected.`);
+      return;
+    }
     setAlerts((current) => current.map((alert) => (
       alert.id === id ? { ...alert, status } : alert
     )));
@@ -186,12 +217,35 @@ export default function SandstormProtocol({ onBack }) {
     });
   };
 
+  const displayedAlerts = threatDashboard
+    ? threatDashboard.alerts.map((alert) => ({
+        ...alert,
+        status: apiAlertStatuses[alert.id] || alert.status,
+      }))
+    : alerts;
+  const dataStatus = threatApiState === 'available'
+    ? {
+        tone: 'api',
+        label: `THREAT ENGINE · FICTIONAL SIMULATION · AS OF ${threatDashboard.displayTime}`,
+      }
+    : threatApiState === 'loading'
+      ? {
+          tone: 'loading',
+          label: 'CONNECTING TO THREAT ENGINE · SHOWING LOCAL DEMO DATA',
+        }
+      : {
+          tone: 'fallback',
+          label: 'THREAT ENGINE UNAVAILABLE · SHOWING LOCAL DEMO DATA',
+        };
+
   return (
-    <SandstormLayout onBack={onBack} notice={notice}>
+    <SandstormLayout onBack={onBack} notice={notice} dataStatus={dataStatus}>
       <SandstormDashboard
+        threatDashboard={threatDashboard}
+        alertSource={threatDashboard ? 'api' : 'demo'}
         controls={controls}
         onControl={toggleControl}
-        alerts={alerts}
+        alerts={displayedAlerts}
         selectedAlertId={selectedAlertId}
         onSelectAlert={(alert) => setSelectedAlertId(alert.id)}
         onUpdateAlertStatus={updateAlertStatus}
