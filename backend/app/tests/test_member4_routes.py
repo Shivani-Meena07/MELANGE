@@ -47,6 +47,40 @@ def test_water_allocation_create(client):
     response = client.post("/api/water-reserves/allocations", json=payload)
     assert response.status_code == 200
 
+def test_water_allocation_invalid_site(client):
+    payload = {
+        "id": "TEST-WAL-INVALID",
+        "site": "SP-999 - Unknown Region",
+        "allocated": 500,
+        "consumed": 100,
+        "status": "Active"
+    }
+    response = client.post("/api/water-reserves/allocations", json=payload)
+    assert response.status_code == 400
+
+
+def test_water_allocation_update_invalid_site(client):
+    payload = {
+        "id": "TEST-WAL-UPDATE",
+        "site": "SP-615 - Eastern Basin",
+        "allocated": 500,
+        "consumed": 100,
+        "status": "Active"
+    }
+
+    client.post("/api/water-reserves/allocations", json=payload)
+
+    updated_payload = {
+        **payload,
+        "site": "SP-999 - Unknown Region"
+    }
+
+    response = client.put(
+        "/api/water-reserves/allocations/TEST-WAL-UPDATE",
+        json=updated_payload
+    )
+    assert response.status_code == 400
+
 
 def test_water_allocation_duplicate(client):
     payload = {
@@ -60,7 +94,6 @@ def test_water_allocation_duplicate(client):
     second = client.post("/api/water-reserves/allocations", json=payload)
     assert first.status_code == 200
     assert second.status_code == 409
-
 
 def test_water_allocation_consumed_exceeds_allocated(client):
     payload = {

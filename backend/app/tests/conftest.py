@@ -14,6 +14,11 @@ from app.main import app
 def client():
     for collection_name in database.db.list_collection_names():
         database.db[collection_name].drop()
+    database.db.extraction_sites.insert_one({
+    "site_id": "SP-615",
+    "region_id": "EB",
+    "region_name": "Eastern Basin"
+})
 
     with TestClient(app) as test_client:
         yield test_client

@@ -117,7 +117,13 @@ def ensure_water_data():
     if db.water_tanks.count_documents({}) == 0:
         db.water_tanks.insert_many(DEFAULT_TANKS)
 
+def validate_extraction_site(site):
+    site_id = site.split(maxsplit=1)[0]
 
+    if not db.extraction_sites.find_one({"site_id": site_id}):
+        raise HTTPException(
+            status_code=400,
+            detail="Assigned extraction site does not exist")
 @router.get("/summary")
 def get_water_summary():
     ensure_water_data()
@@ -126,7 +132,6 @@ def get_water_summary():
         {"_id": "main"},
         {"_id": 0}
     )
-
 
 @router.put("/summary")
 def update_water_summary(record: WaterReserve):
@@ -192,6 +197,8 @@ def create_water_allocation(record: WaterAllocation):
     ensure_water_data()
 
     data = record.model_dump()
+    validate_extraction_site(data["site"])
+    site_id = data["site"].split(maxsplit=1)[0]
 
     if db.water_allocations.find_one({"id": data["id"]}):
         raise HTTPException(
@@ -226,6 +233,7 @@ def update_water_allocation(
     ensure_water_data()
 
     data = record.model_dump()
+    validate_extraction_site(data["site"])
 
     if allocation_id != data["id"]:
         raise HTTPException(
