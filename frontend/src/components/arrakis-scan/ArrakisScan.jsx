@@ -205,6 +205,83 @@ const selectedLocation = selectedMapSite
     }
   : initialLocation;
 
+    async function handleCreateThreatAssessment() {
+  if (!selectedLocation?.id) return;
+
+  const databaseSite = sites.find(
+    (site) => site.site_id === selectedLocation.id
+  );
+
+  if (!databaseSite?.region_id) {
+    setCreateAssessmentError(
+      'This is a simulated map location, not a registered database extraction site.'
+    );
+    return;
+  }
+
+  try {
+    setCreatingAssessment(true);
+    setCreateAssessmentError('');
+
+    const now = new Date().toISOString();
+
+    const payload = {
+  site_id: databaseSite.site_id,
+  region_id: databaseSite.region_id,
+  as_of: now,
+
+  weather: [{
+    observed_at: now,
+    wind_speed_kmh: 45,
+    dust_density_pct: 65,
+    visibility_m: 1200,
+  }],
+
+  signals: [{
+    observed_at: now,
+    seismic_index: 40,
+    vibration_index: 35,
+    extraction_intensity_pct: 50,
+  }],
+
+  operations: [{
+    operation_id: `OP-${databaseSite.site_id}`,
+    active: true,
+    personnel_count: 4,
+    active_harvester_count: 2,
+    extraction_tonnes_per_hour: 120,
+  }],
+
+  shield: {
+    shield_id: `SH-${databaseSite.site_id}`,
+    active: false,
+    available: true,
+    integrity_pct: 100,
+    energy_capacity_kwh: 100,
+    remaining_kwh: 80,
+    rated_strength: 100,
+    power_kw: 12,
+    coverage_pct: 100,
+  },
+
+  storm_minutes: 60,
+  worm_minutes: 60,
+};
+
+    await createThreatAssessment(payload);
+
+    const result = await getThreatAssessments(selectedLocation.id);
+    setThreatAssessments(result.assessments || []);
+  } catch (error) {
+    console.error('Failed to create threat assessment:', error);
+    setCreateAssessmentError(
+      error.message || 'Unable to create assessment.',
+    );
+  } finally {
+    setCreatingAssessment(false);
+  }
+}
+
 useEffect(() => {
   async function loadMappingData() {
     try {
@@ -236,47 +313,7 @@ useEffect(() => {
   }
 
   loadMappingData();
-  async function handleCreateThreatAssessment() {
-  if (!selectedLocation?.id) return;
 
-  try {
-    setCreatingAssessment(true);
-    setCreateAssessmentError('');
-
-    const now = new Date().toISOString();
-
-    const payload = {
-      site_id: selectedLocation.id,
-      as_of: now,
-      weather: [{
-        observed_at: now,
-        wind_speed_kmh: 45,
-        dust_density_pct: 65,
-        visibility_m: 1200,
-      }],
-      signals: [{
-        observed_at: now,
-        seismic_index: 40,
-        vibration_index: 35,
-        extraction_intensity_pct: 50,
-      }],
-      storm_minutes: 60,
-      worm_minutes: 60,
-    };
-
-    await createThreatAssessment(payload);
-
-    const result = await getThreatAssessments(selectedLocation.id);
-    setThreatAssessments(result.assessments || []);
-  } catch (error) {
-    console.error('Failed to create threat assessment:', error);
-    setCreateAssessmentError(
-      error.message || 'Unable to create assessment.',
-    );
-  } finally {
-    setCreatingAssessment(false);
-  }
-}
 }, []);
 
 useEffect(() => {

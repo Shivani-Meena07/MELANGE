@@ -6,35 +6,16 @@ from pydantic import BaseModel, Field
 
 from src.threat_engine import service, sandworm
 from src.threat_engine.schemas import EnvironmentalReading
+from app.member3_threats.adapters import snapshot
+from app.member3_threats.models import Simulation
 
 from app.database import db
 
 
 router = APIRouter(prefix="/api", tags=["Threat Intelligence"])
 
-
-class WeatherInput(BaseModel):
-    observed_at: datetime
-    wind_speed_kmh: float = Field(ge=0)
-    dust_density_pct: float = Field(ge=0, le=100)
-    visibility_m: float = Field(ge=0)
-
-
-class WormSignalInput(BaseModel):
-    observed_at: datetime
-    seismic_index: float = Field(ge=0, le=100)
-    vibration_index: float = Field(ge=0, le=100)
-    extraction_intensity_pct: float = Field(ge=0, le=100)
-
-
-class ThreatAssessmentRequest(BaseModel):
-    site_id: str
-    as_of: datetime
-    weather: list[WeatherInput]
-    signals: list[WormSignalInput]
-    storm_minutes: Optional[int] = Field(default=None, gt=0)
-    worm_minutes: Optional[int] = Field(default=None, gt=0)
-
+class ThreatAssessmentRequest(Simulation):
+    pass
 
 @router.post("/threat-assessment")
 def create_threat_assessment(payload: ThreatAssessmentRequest):
@@ -58,42 +39,14 @@ def create_threat_assessment(payload: ThreatAssessmentRequest):
             detail="Extraction site has no region assigned"
         )
 
+    if payload.region_id != region_id:
+        raise HTTPException(
+            status_code=422,
+            detail="Payload region_id does not match extraction site region"
+        )
+
     try:
-        weather = tuple(
-            EnvironmentalReading(
-                region_id=region_id,
-                observed_at=item.observed_at,
-                wind_speed_kmh=item.wind_speed_kmh,
-                dust_density_pct=item.dust_density_pct,
-                visibility_m=item.visibility_m
-            )
-            for item in payload.weather
-        )
-
-        signals = tuple(
-            sandworm.Observation(
-                region_id=region_id,
-                observed_at=item.observed_at,
-                seismic_index=item.seismic_index,
-                vibration_index=item.vibration_index,
-                extraction_intensity_pct=item.extraction_intensity_pct
-            )
-            for item in payload.signals
-        )
-
-        snapshot = service.Snapshot(
-            region_id=region_id,
-            site_id=payload.site_id,
-            as_of=payload.as_of,
-            weather=weather,
-            signals=signals,
-            storm_minutes=payload.storm_minutes,
-            worm_minutes=payload.worm_minutes
-        )
-
-        assessment = service.assess(snapshot)
-
-
+        assessment = service.assess(snapshot(payload))
         assessment_data = service.to_data(assessment)
 
         db.threat_assessments.insert_one({
@@ -114,9 +67,9 @@ def create_threat_assessment(payload: ThreatAssessmentRequest):
 
     except (ValueError, TypeError) as error:
         raise HTTPException(
-                status_code=422,
-                 detail=str(error)
-            )
+            status_code=422,
+            detail=str(error)
+        ) from error
 
 @router.get("/threat-assessments/{site_id}")
 def get_threat_assessments(site_id: str):
