@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Literal, get_args
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -10,6 +11,10 @@ router = APIRouter(
     prefix="/api/water-reserves",
     tags=["Water Reserves"]
 )
+
+
+AllocationStatus = Literal["Active", "Planned", "Restricted"]
+ALLOWED_ALLOCATION_STATUSES = get_args(AllocationStatus)
 
 
 DEFAULT_SUMMARY = {
@@ -101,7 +106,7 @@ class WaterAllocation(BaseModel):
     site: str
     allocated: float = Field(ge=0)
     consumed: float = Field(ge=0)
-    status: str = "Planned"
+    status: AllocationStatus = "Planned"
 
 
 def ensure_water_data():
@@ -271,9 +276,7 @@ def update_allocation_status(
 ):
     ensure_water_data()
 
-    allowed_statuses = ["Active", "Planned", "Restricted"]
-
-    if status not in allowed_statuses:
+    if status not in ALLOWED_ALLOCATION_STATUSES:
         raise HTTPException(
             status_code=400,
             detail="Invalid allocation status"

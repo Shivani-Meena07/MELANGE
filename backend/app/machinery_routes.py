@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Literal, get_args
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -12,12 +13,21 @@ router = APIRouter(
 )
 
 
+MachineryStatus = Literal[
+    "Operational",
+    "Under Maintenance",
+    "Inactive",
+    "Critical",
+]
+ALLOWED_MACHINERY_STATUSES = get_args(MachineryStatus)
+
+
 class MachineryRecord(BaseModel):
     id: str
     name: str
     type: str
     site: str = "Unassigned"
-    status: str = "Operational"
+    status: MachineryStatus = "Operational"
     utilization: float = Field(default=0, ge=0, le=100)
     condition: str = "Good"
     lastMaintenance: str
@@ -119,14 +129,7 @@ def update_machinery_status(
     equipment_id: str,
     status: str
 ):
-    allowed = [
-        "Operational",
-        "Under Maintenance",
-        "Inactive",
-        "Critical"
-    ]
-
-    if status not in allowed:
+    if status not in ALLOWED_MACHINERY_STATUSES:
         raise HTTPException(
             status_code=400,
             detail="Invalid machinery status"
