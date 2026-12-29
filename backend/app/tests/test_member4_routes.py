@@ -1,3 +1,6 @@
+import pytest
+
+
 def test_health(client):
     response = client.get("/api/health")
     assert response.status_code == 200
@@ -246,4 +249,111 @@ def test_maintenance_invalid_status(client):
         "/api/maintenance/UNKNOWN/status",
         params={"status": "Invalid"}
     )
+    assert response.status_code == 400
+
+
+@pytest.mark.parametrize(
+    ("path", "payload"),
+    [
+        (
+            "/api/water-reserves/allocations",
+            {
+                "id": "TEST-WAL-INVALID-STATUS",
+                "site": "SP-615 - Eastern Basin",
+                "allocated": 500,
+                "consumed": 100,
+                "status": "NotAStatus",
+            },
+        ),
+        (
+            "/api/machinery/",
+            {
+                "id": "TEST-MACH-INVALID-STATUS",
+                "name": "Test Harvester",
+                "type": "Spice Harvester",
+                "lastMaintenance": "2026-12-01",
+                "nextMaintenance": "2027-01-01",
+                "status": "NotAStatus",
+            },
+        ),
+        (
+            "/api/maintenance/",
+            {
+                "id": "TEST-MAINT-INVALID-STATUS",
+                "equipmentId": "UNKNOWN",
+                "equipmentName": "Unknown Equipment",
+                "type": "Routine",
+                "scheduled": "2027-01-01",
+                "technician": "Test Technician",
+                "status": "NotAStatus",
+            },
+        ),
+    ],
+    ids=("water-allocation", "machinery", "maintenance"),
+)
+def test_create_rejects_invalid_status(client, path, payload):
+    response = client.post(path, json=payload)
+
+    assert response.status_code == 422
+    assert any(error["loc"][-1] == "status" for error in response.json()["detail"])
+
+
+@pytest.mark.parametrize(
+    ("path", "payload"),
+    [
+        (
+            "/api/water-reserves/allocations/TEST-WAL-INVALID-STATUS",
+            {
+                "id": "TEST-WAL-INVALID-STATUS",
+                "site": "SP-615 - Eastern Basin",
+                "allocated": 500,
+                "consumed": 100,
+                "status": "NotAStatus",
+            },
+        ),
+        (
+            "/api/machinery/TEST-MACH-INVALID-STATUS",
+            {
+                "id": "TEST-MACH-INVALID-STATUS",
+                "name": "Test Harvester",
+                "type": "Spice Harvester",
+                "lastMaintenance": "2026-12-01",
+                "nextMaintenance": "2027-01-01",
+                "status": "NotAStatus",
+            },
+        ),
+        (
+            "/api/maintenance/TEST-MAINT-INVALID-STATUS",
+            {
+                "id": "TEST-MAINT-INVALID-STATUS",
+                "equipmentId": "UNKNOWN",
+                "equipmentName": "Unknown Equipment",
+                "type": "Routine",
+                "scheduled": "2027-01-01",
+                "technician": "Test Technician",
+                "status": "NotAStatus",
+            },
+        ),
+    ],
+    ids=("water-allocation", "machinery", "maintenance"),
+)
+def test_put_rejects_invalid_status(client, path, payload):
+    response = client.put(path, json=payload)
+
+    assert response.status_code == 422
+    assert any(error["loc"][-1] == "status" for error in response.json()["detail"])
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/water-reserves/allocations/UNKNOWN/status",
+        "/api/machinery/UNKNOWN/status",
+        "/api/maintenance/UNKNOWN/status",
+    ],
+    ids=("water-allocation", "machinery", "maintenance"),
+)
+def test_status_patch_rejects_invalid_status(client, path):
+    response = client.patch(path, params={"status": "NotAStatus"})
+
     assert response.status_code == 400

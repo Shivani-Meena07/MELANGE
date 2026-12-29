@@ -1,5 +1,6 @@
 
 from datetime import datetime, timezone
+from typing import Literal, get_args
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
@@ -13,6 +14,15 @@ router = APIRouter(
 )
 
 
+MaintenanceStatus = Literal[
+    "Scheduled",
+    "In Progress",
+    "Completed",
+    "Overdue",
+]
+ALLOWED_MAINTENANCE_STATUSES = get_args(MaintenanceStatus)
+
+
 class MaintenanceRecord(BaseModel):
     id: str
     equipmentId: str
@@ -21,7 +31,7 @@ class MaintenanceRecord(BaseModel):
     scheduled: str
     priority: str = "Standard"
     technician: str
-    status: str = "Scheduled"
+    status: MaintenanceStatus = "Scheduled"
 
 
 @router.get("/")
@@ -128,14 +138,7 @@ def update_maintenance_status(
     maintenance_id: str,
     status: str
 ):
-    allowed_statuses = [
-        "Scheduled",
-        "In Progress",
-        "Completed",
-        "Overdue"
-    ]
-
-    if status not in allowed_statuses:
+    if status not in ALLOWED_MAINTENANCE_STATUSES:
         raise HTTPException(
             status_code=400,
             detail="Invalid maintenance status"

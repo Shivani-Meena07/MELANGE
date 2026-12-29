@@ -5,18 +5,16 @@ os.environ["MONGO_URI"] = "mongodb://127.0.0.1:27017"
 
 from fastapi.testclient import TestClient
 
-from app.main import app
-from app.database import client as mongo_client
+from app import database
 
 
 class MainIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.client = cls.enterClassContext(TestClient(app))
+        from app.main import app
 
-    @classmethod
-    def tearDownClass(cls):
-        mongo_client.close()
+        cls.app = app
+        cls.client = cls.enterClassContext(TestClient(cls.app))
 
     def test_existing_health_and_threat_routes_are_available_once(self):
         self.assertEqual(self.client.get("/api/health").status_code, 200)
@@ -26,11 +24,23 @@ class MainIntegrationTests(unittest.TestCase):
         self.assertEqual(len(response.json()["scenarios"]), 7)
         registered = [
             route
-            for included in app.routes
+            for included in self.app.routes
             for route in getattr(getattr(included, "original_router", None), "routes", [])
             if getattr(route, "path", None) == "/api/threats/scenarios"
         ]
         self.assertEqual(len(registered), 1)
+
+    def test_api_routes_share_the_configured_test_database(self):
+        from app import machinery_routes, maintenance_routes, threat_routes, water_routes
+
+        for route_module in (
+            machinery_routes,
+            maintenance_routes,
+            threat_routes,
+            water_routes,
+        ):
+            with self.subTest(route_module=route_module.__name__):
+                self.assertIs(route_module.db, database.db)
 
     def test_frontend_cors_preflight(self):
         response = self.client.options(
