@@ -114,7 +114,12 @@ export default function SelectedLocationPanel({
         ) : threatAssessments.length === 0 ? (
           <p>No threat assessments available for this site.</p>
         ) : (
-          <div>
+          <div
+            className="arrakis-threat-assessment-list"
+            role="region"
+            aria-label="Threat assessment history"
+            tabIndex={0}
+          >
             <p>
               Total assessments:{" "}
               <strong>{threatAssessments.length}</strong>

@@ -596,9 +596,19 @@
 .sandstorm-chart-legend > span {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  flex: 1 1 145px;
   gap: 6px;
   color: #bca98b;
   font-size: 0.44rem;
+}
+
+.sandstorm-chart-legend strong {
+  margin-left: auto;
+  color: #e5cda6;
+  font-size: 0.48rem;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .sandstorm-chart-legend i {

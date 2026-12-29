@@ -1176,6 +1176,15 @@
   border-bottom: 1px solid rgba(201, 151, 77, 0.2);
 }
 
+.arrakis-threat-assessment-list {
+  max-height: min(36vh, 320px);
+  overflow-y: auto;
+  padding-right: 5px;
+  overscroll-behavior: contain;
+  scrollbar-color: #9c6a37 rgb(24 15 9 / 75%);
+  scrollbar-width: thin;
+}
+
 .arrakis-threat-panel article p {
   display: block;
   margin: 10px 0;

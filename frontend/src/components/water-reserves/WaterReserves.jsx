@@ -27,6 +27,12 @@ import '../../styles/water-reserves.css';
 
 const RESERVE_STATUS_OPTIONS = ['Active', 'Planned', 'Restricted'];
 
+function getSourceLabel(status) {
+  if (status === 'connected') return 'DATABASE';
+  if (status === 'loading') return 'CONNECTING · DEMO PREVIEW';
+  return 'LOCAL DEMO FALLBACK';
+}
+
 function nextAllocationId(records) {
   const max = records.reduce((highest, record) => {
     const match = String(record.id).match(/(\d+)$/);
@@ -107,7 +113,13 @@ function ReserveAlert({ water }) {
   );
 }
 
-function WaterAllocationsPanel({ records, onEdit, onUpdateStatus, onAdd }) {
+function WaterAllocationsPanel({
+  records,
+  sourceStatus,
+  onEdit,
+  onUpdateStatus,
+  onAdd,
+}) {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [selectedId, setSelectedId] = useState(records[0]?.id || null);
@@ -119,12 +131,13 @@ function WaterAllocationsPanel({ records, onEdit, onUpdateStatus, onAdd }) {
     ));
   }, [query, records, statusFilter]);
   const selected = filtered.find((record) => record.id === selectedId) || filtered[0];
+  const sourceLabel = getSourceLabel(sourceStatus);
 
   return (
     <div className="water-allocation-layout">
       <Panel
         className="water-allocation-register"
-        eyebrow="SITE DISTRIBUTION / DATABASE"
+        eyebrow={`SITE DISTRIBUTION / ${sourceLabel}`}
         title="Water Allocation Register"
         action={<ActionButton icon="plus" variant="primary" onClick={onAdd}>Add Allocation</ActionButton>}
       >
@@ -141,7 +154,13 @@ function WaterAllocationsPanel({ records, onEdit, onUpdateStatus, onAdd }) {
           onEdit={onEdit}
           emptyMessage="No water allocation records match these filters."
         />
-        <p className="spice-table-note">Site-level allocation and consumption are maintained in MongoDB.</p>
+        <p className="spice-table-note">
+          {sourceStatus === 'connected'
+            ? 'Site-level allocation and consumption are maintained in MongoDB.'
+            : sourceStatus === 'loading'
+              ? 'Local demo allocations are a temporary preview while database records load.'
+              : 'Local demo allocations are shown because database records are unavailable.'}
+        </p>
       </Panel>
 
       <Panel className="water-allocation-detail" eyebrow="SELECTED SITE" title={selected?.site || 'Allocation Details'}>
@@ -169,7 +188,12 @@ export default function WaterReserves({ onBack }) {
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState('');
   const [tanks, setTanks] = useState(() => WATER_STORAGE_TANKS.map((tank) => ({ ...tank })));
-  const [loading, setLoading] = useState(true);
+  const [dataStatus, setDataStatus] = useState('loading');
+  const [waterSources, setWaterSources] = useState({
+    summary: 'loading',
+    allocations: 'loading',
+    tanks: 'loading',
+  });
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -194,33 +218,47 @@ export default function WaterReserves({ onBack }) {
 
     if (!active) return;
 
+    const failures = [];
+    let loadedCollections = 0;
+
     if (summaryResult.status === 'fulfilled') {
+      loadedCollections += 1;
       setWater(summaryResult.value);
     } else {
-      setNotice(`Water summary loading failed: ${summaryResult.reason.message}`);
+      failures.push(`Water summary loading failed: ${summaryResult.reason.message}`);
     }
 
     if (allocationsResult.status === 'fulfilled') {
+      loadedCollections += 1;
       setAllocations(allocationsResult.value);
     } else {
-      setNotice(`Water allocations loading failed: ${allocationsResult.reason.message}`);
+      failures.push(`Water allocations loading failed: ${allocationsResult.reason.message}`);
     }
 
     if (tanksResult.status === 'fulfilled') {
+      loadedCollections += 1;
       setTanks(tanksResult.value);
     } else {
-      setNotice(`Water tanks loading failed: ${tanksResult.reason.message}`);
+      failures.push(`Water tanks loading failed: ${tanksResult.reason.message}`);
     }
 
-    if (
-      summaryResult.status === 'fulfilled' &&
-      allocationsResult.status === 'fulfilled' &&
-      tanksResult.status === 'fulfilled'
-    ) {
-      setNotice('Water reserves, allocations and tanks loaded from MongoDB.');
-    }
-
-    setLoading(false);
+    setDataStatus(
+      loadedCollections === 3
+        ? 'connected'
+        : loadedCollections > 0
+          ? 'partial'
+          : 'offline'
+    );
+    setWaterSources({
+      summary: summaryResult.status === 'fulfilled' ? 'connected' : 'offline',
+      allocations: allocationsResult.status === 'fulfilled' ? 'connected' : 'offline',
+      tanks: tanksResult.status === 'fulfilled' ? 'connected' : 'offline',
+    });
+    setNotice(
+      failures.length
+        ? failures.join(' ')
+        : 'Water reserves, allocations and tanks loaded from MongoDB.'
+    );
   }
 
   loadWaterData();
@@ -235,6 +273,13 @@ export default function WaterReserves({ onBack }) {
     { label: 'Water Consumed Today', value: `${water.consumedToday.toLocaleString()} L`, icon: 'pulse' },
     { label: 'Active Site Allocations', value: String(allocations.filter((record) => record.status === 'Active').length), icon: 'sites' },
   ];
+  const badgeLabel = {
+    loading: 'CONNECTING · DEMO PREVIEW',
+    connected: 'DATABASE CONNECTED',
+    partial: 'PARTIAL DATA · DEMO FALLBACK',
+    offline: 'DATABASE OFFLINE · DEMO DATA',
+  }[dataStatus];
+  const tanksSourceLabel = getSourceLabel(waterSources.tanks);
 
   const openReserveForm = () => setModal({
     type: 'reserves',
@@ -362,33 +407,33 @@ const replenish = async () => {
   return (
     <SpiceOperationsLayout
       className="water-reserves"
-      moduleName="STILLSUIT RESERVES"
+      moduleName="WATER RESERVES"
       moduleSubtitle="Water Resource Management"
       brandCaption="RESOURCE INTELLIGENCE"
       onBack={onBack}
-      notice={notice}
+      notice={dataStatus === 'loading' ? 'Loading water resources from database...' : notice}
       showSidebar={false}
     >
       <ModulePage
-        eyebrow="STILLSUIT RESERVES / RESOURCE MANAGEMENT"
-        badgeLabel="DATABASE CONNECTED"
-        title="Stillsuit Reserve Network"
+        eyebrow="WATER RESERVES / RESOURCE MANAGEMENT"
+        badgeLabel={badgeLabel}
+        title="Water Reserve Network"
         description="Monitor water reserves, storage capacity, consumption, and site allocations across Arrakis."
         stats={stats}
         actions={
           <>
             <ActionButton icon="edit" variant="secondary" onClick={openReserveForm}>Update Reserves</ActionButton>
-            <ActionButton icon="plus" variant="primary" onClick={replenish}>Simulate Replenishment</ActionButton>
+            <ActionButton icon="plus" variant="primary" onClick={replenish}>Record 1,500 L Replenishment</ActionButton>
           </>
         }
       >
         <ReserveAlert water={water} />
 
         <div className="water-reserves-primary">
-          <Panel eyebrow="TOTAL / AVAILABLE / RESERVED" title="Reserve Position">
+          <Panel eyebrow={`TOTAL / AVAILABLE / RESERVED / ${getSourceLabel(waterSources.summary)}`} title="Reserve Position">
             <ReserveStatus water={water} onThresholdChange={setThreshold} />
           </Panel>
-          <Panel eyebrow="STORAGE NETWORK / DATABASE" title="Reservoir Levels">
+          <Panel eyebrow={`STORAGE NETWORK / ${tanksSourceLabel}`} title="Reservoir Levels">
             <StorageLevels tanks={tanks} />
           </Panel>
         </div>
@@ -400,6 +445,7 @@ const replenish = async () => {
           </Panel>
           <WaterAllocationsPanel
             records={allocations}
+            sourceStatus={waterSources.allocations}
             onAdd={() => openAllocationForm()}
             onEdit={openAllocationForm}
             onUpdateStatus={updateAllocationStatus}
@@ -409,7 +455,7 @@ const replenish = async () => {
       {modal && (
         <RecordFormDialog
           key={`${modal.type}-${modal.record?.id || 'new'}`}
-          title={modal.type === 'reserves' ? 'Update Stillsuit Reserves' : `${modal.record ? 'Edit' : 'Add'} Water Allocation`}
+          title={modal.type === 'reserves' ? 'Update Water Reserves' : `${modal.record ? 'Edit' : 'Add'} Water Allocation`}
           fields={modal.fields}
           initialValues={modal.initialValues}
           onClose={() => setModal(null)}

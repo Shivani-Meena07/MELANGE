@@ -4,6 +4,12 @@ import { TrendChart } from '../spice-operations/SpiceCharts.jsx';
 import { DataTable, DetailList, FilterSelect, SearchField } from '../spice-operations/SpiceTable.jsx';
 import { ActionButton, ModulePage, Panel, StatusPill } from '../module-shared/ModuleSupport.jsx';
 
+function getSourceLabel(status) {
+  if (status === 'connected') return 'DATABASE';
+  if (status === 'loading') return 'CONNECTING';
+  return 'DATABASE OFFLINE';
+}
+
 function getFleetStats(equipment, maintenance) {
   return [
     { label: 'Fleet Units', value: String(equipment.length), icon: 'machinery' },
@@ -38,14 +44,19 @@ function formatScheduledDate(value) {
     : new Intl.DateTimeFormat('en', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
 }
 
-function UpcomingMaintenance({ records, onSchedule, onEdit }) {
+function UpcomingMaintenance({
+  records,
+  sourceStatus,
+  onSchedule,
+  onEdit,
+}) {
   const upcoming = records
     .filter((record) => record.status !== 'Complete')
     .sort((left, right) => left.scheduled.localeCompare(right.scheduled));
 
   return (
     <Panel
-      eyebrow="SERVICE WINDOW / DATABASE"
+      eyebrow={`SERVICE WINDOW / ${getSourceLabel(sourceStatus)}`}
       title="Upcoming Maintenance"
       action={<ActionButton icon="plus" variant="secondary" onClick={onSchedule}>Schedule Service</ActionButton>}
     >
@@ -66,7 +77,13 @@ function UpcomingMaintenance({ records, onSchedule, onEdit }) {
       ) : (
         <p className="spice-empty-note">No upcoming service is currently scheduled.</p>
       )}
-      <p className="spice-table-note">{upcoming.length} service records loaded from MongoDB · completed work is retained in DUNE ARCHIVES.</p>
+      <p className="spice-table-note">
+        {sourceStatus === 'connected'
+          ? `${upcoming.length} service records loaded from MongoDB · completed work is retained in DUNE ARCHIVES.`
+          : sourceStatus === 'loading'
+            ? 'Connecting to the maintenance register.'
+            : 'Maintenance records are unavailable because the database request failed.'}
+      </p>
     </Panel>
   );
 }
@@ -74,6 +91,9 @@ function UpcomingMaintenance({ records, onSchedule, onEdit }) {
 export default function HarvesterDashboard({
   equipment,
   maintenance,
+  databaseStatus,
+  equipmentSourceStatus,
+  maintenanceSourceStatus,
   onAddEquipment,
   onEditEquipment,
   onAssignEquipment,
@@ -105,6 +125,20 @@ export default function HarvesterDashboard({
     });
   }, [equipment, query, sort, statusFilter, typeFilter]);
   const selectedEquipment = filteredEquipment.find((item) => item.id === selectedId) || filteredEquipment[0];
+  const badgeLabel = {
+    loading: 'CONNECTING TO DATABASE',
+    connected: 'DATABASE CONNECTED',
+    partial: 'PARTIAL DATABASE DATA',
+    offline: 'DATABASE OFFLINE',
+  }[databaseStatus];
+  const equipmentSourceLabel = getSourceLabel(equipmentSourceStatus);
+  const fleetNote = equipmentSourceStatus !== 'connected'
+    ? equipmentSourceStatus === 'loading'
+      ? 'Connecting to the machinery register.'
+      : 'Machinery records are unavailable because the database request failed.'
+    : maintenanceSourceStatus === 'connected'
+      ? 'Fleet and maintenance records are maintained in MongoDB.'
+      : 'Machinery records are loaded from MongoDB; maintenance records are unavailable.';
   const toggleSort = (key) => setSort((current) => ({
     key,
     direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc',
@@ -112,7 +146,7 @@ export default function HarvesterDashboard({
 
   return (
     <ModulePage
-      badgeLabel="DATABASE CONNECTED"
+      badgeLabel={badgeLabel}
       eyebrow="HARVESTER CONTROL / FLEET READINESS"
       title="Equipment Inventory"
       description="Track fleet condition, deployment and upcoming service requirements."
@@ -121,7 +155,7 @@ export default function HarvesterDashboard({
     >
       <Panel
         className="harvester-equipment-register"
-        eyebrow="FLEET REGISTER / DATABASE"
+        eyebrow={`FLEET REGISTER / ${equipmentSourceLabel}`}
         title="Registered Machinery"
         action={<span className="spice-record-count">{filteredEquipment.length} OF {equipment.length} UNITS</span>}
       >
@@ -169,7 +203,7 @@ export default function HarvesterDashboard({
             </Panel>
           </aside>
         </div>
-        <p className="spice-table-note">Fleet and maintenance records are maintained in MongoDB.</p>
+        <p className="spice-table-note">{fleetNote}</p>
       </Panel>
 
       <div className="harvester-dashboard-grid">
@@ -179,6 +213,7 @@ export default function HarvesterDashboard({
         </Panel>
         <UpcomingMaintenance
           records={maintenance}
+          sourceStatus={maintenanceSourceStatus}
           onSchedule={onScheduleMaintenance}
           onEdit={onEditMaintenance}
         />
