@@ -1,4 +1,4 @@
-
+import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -15,24 +15,37 @@ app = FastAPI(
     version="1.0.0"
 )
 
+IS_PRODUCTION = os.getenv("APP_ENV", "development").strip().lower() == "production"
+
+LOCAL_ORIGINS = [
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://localhost:5175",
+    "http://localhost:5176",
+    "http://localhost:5177",
+    "http://localhost:5178",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:5174",
+    "http://127.0.0.1:5177",
+]
+
+PRODUCTION_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://localhost:5174",
-        "http://localhost:5175",
-        "http://localhost:5176",
-        "http://127.0.0.1:5173",
-        "http://127.0.0.1:5174",
-        "http://127.0.0.1:5177",
-        "http://localhost:5177",
-        "http://localhost:5178",
-    ],
+    allow_origins=(
+        PRODUCTION_ORIGINS
+        if IS_PRODUCTION
+        else LOCAL_ORIGINS + PRODUCTION_ORIGINS
+    ),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 app.include_router(threat_router)
 app.include_router(threats_router)
 app.include_router(machinery_router)
@@ -65,6 +78,9 @@ def database_health():
 
 @app.get("/api/db-debug")
 def database_debug():
+    if IS_PRODUCTION:
+        raise HTTPException(status_code=404, detail="Not found")
+
     return {
         "database_name": db.name,
         "regions_count": db.regions.count_documents({}),
