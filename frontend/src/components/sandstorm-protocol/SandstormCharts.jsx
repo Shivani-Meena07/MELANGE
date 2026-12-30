@@ -47,9 +47,9 @@ export function AtmosphericChart({ data, windMaxKmh = 100 }) {
   const plotWidth = WIDTH - PADDING.left - PADDING.right;
   const plotHeight = HEIGHT - PADDING.top - PADDING.bottom;
   const series = [
-    { key: 'wind', label: 'WIND · KM/H', color: '#e6ad5d' },
-    { key: 'dust', label: 'DUST DENSITY', color: '#c9783b' },
-    { key: 'visibility', label: 'VISIBILITY · %', color: '#e8d2ac' },
+    { key: 'wind', label: 'WIND · KM/H', color: '#e6ad5d', unit: ' km/h' },
+    { key: 'dust', label: 'DUST DENSITY', color: '#c9783b', unit: '%' },
+    { key: 'visibility', label: 'VISIBILITY · %', color: '#e8d2ac', unit: '%' },
   ];
   const pointsFor = (key) => data.map((item, index) => {
     const x = PADDING.left + (index / Math.max(1, data.length - 1)) * plotWidth;
@@ -82,13 +82,41 @@ export function AtmosphericChart({ data, windMaxKmh = 100 }) {
             strokeLinejoin="round"
           />
         ))}
+        {series.flatMap((item) => data.map((point, index) => {
+          const x = PADDING.left + (index / Math.max(1, data.length - 1)) * plotWidth;
+          const maximum = item.key === 'wind' ? windMaxKmh : 100;
+          const y = PADDING.top + (1 - point[item.key] / maximum) * plotHeight;
+          return (
+            <circle
+              key={`${item.key}-${point.label}`}
+              cx={x}
+              cy={y}
+              r="3"
+              fill="#17110b"
+              stroke={item.color}
+              strokeWidth="2"
+            >
+              <title>{`${item.label} · ${point.label}: ${point[item.key]}${item.unit}`}</title>
+            </circle>
+          );
+        }))}
         {data.map((item, index) => {
           const x = PADDING.left + (index / Math.max(1, data.length - 1)) * plotWidth;
           return <text className="spice-chart__axis-label" key={item.label} x={x} y={HEIGHT - 9} textAnchor="middle">{item.label}</text>;
         })}
       </svg>
       <div className="sandstorm-chart-legend">
-        {series.map((item) => <span key={item.key}><i style={{ backgroundColor: item.color }} />{item.label}</span>)}
+        {series.map((item) => (
+          <span key={item.key}>
+            <i style={{ backgroundColor: item.color }} />
+            {item.label}
+            <strong>
+              {data.length
+                ? `${data[data.length - 1][item.key]}${item.unit}`
+                : 'Unavailable'}
+            </strong>
+          </span>
+        ))}
       </div>
     </div>
   );

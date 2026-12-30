@@ -1226,6 +1226,23 @@
   border-bottom: 1px solid rgb(201 151 77 / 20%);
 }
 
+.arrakis-threat-assessment-list {
+  max-height: min(36vh, 320px);
+  overflow-y: auto;
+  padding-right: 5px;
+  overscroll-behavior: contain;
+  scrollbar-color: #9c6a37 rgb(24 15 9 / 75%);
+  scrollbar-width: thin;
+}
+
+.arrakis-threat-panel article p {
+  display: block;
+  margin: 10px 0;
+  line-height: 1.6;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .arrakis-threat-panel h4 {
   margin: 0 0 6px;
   color: #e5b878;
@@ -1235,7 +1252,6 @@
 .arrakis-threat-panel p {
   margin: 4px 0;
   line-height: 1.5;
-  overflow-wrap: anywhere;
 }
 
 .arrakis-threat-error {

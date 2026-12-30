@@ -106,6 +106,11 @@ export default function HarvesterControl({ onBack }) {
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
+  const [databaseStatus, setDatabaseStatus] = useState('loading');
+  const [registerStatus, setRegisterStatus] = useState({
+    equipment: 'loading',
+    maintenance: 'loading',
+  });
 
   const notify = useCallback((message) => {
     setNotice(message);
@@ -131,28 +136,43 @@ export default function HarvesterControl({ onBack }) {
 
       if (!active) return;
 
+      const failures = [];
+      let loadedCollections = 0;
+
       if (machineryResult.status === 'fulfilled') {
+        loadedCollections += 1;
         setEquipment(machineryResult.value);
       } else {
-        setNotice(
+        failures.push(
           `Machinery loading failed: ${machineryResult.reason.message}`
         );
       }
 
       if (maintenanceResult.status === 'fulfilled') {
+        loadedCollections += 1;
         setMaintenance(maintenanceResult.value);
       } else {
-        setNotice(
+        failures.push(
           `Maintenance loading failed: ${maintenanceResult.reason.message}`
         );
       }
 
-      if (
-        machineryResult.status === 'fulfilled' &&
-        maintenanceResult.status === 'fulfilled'
-      ) {
-        setNotice('Machinery and maintenance loaded from database.');
-      }
+      setDatabaseStatus(
+        loadedCollections === 2
+          ? 'connected'
+          : loadedCollections === 1
+            ? 'partial'
+            : 'offline'
+      );
+      setRegisterStatus({
+        equipment: machineryResult.status === 'fulfilled' ? 'connected' : 'offline',
+        maintenance: maintenanceResult.status === 'fulfilled' ? 'connected' : 'offline',
+      });
+      setNotice(
+        failures.length
+          ? failures.join(' ')
+          : 'Machinery and maintenance loaded from database.'
+      );
 
       setLoading(false);
     }
@@ -334,6 +354,9 @@ export default function HarvesterControl({ onBack }) {
       <HarvesterDashboard
         equipment={equipment}
         maintenance={maintenance}
+        databaseStatus={databaseStatus}
+        equipmentSourceStatus={registerStatus.equipment}
+        maintenanceSourceStatus={registerStatus.maintenance}
         onAddEquipment={() => openRecordForm('equipment')}
         onEditEquipment={(record) =>
           openRecordForm('equipment', record)

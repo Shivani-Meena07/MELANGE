@@ -50,7 +50,14 @@ export default function ThreatLayer({ events, material, labels, selectedId, elap
         const top = (1 - point.y) * size.height / 2;
         label.style.opacity = top < 0 || top > size.height || Math.abs(point.x) > 1
           ? 0 : Math.min(1, strength * 2);
-        const labelX = Math.max(46, Math.min(size.width - 46, left));
+        const labelMargin = Math.min(
+          size.width / 2,
+          Math.max(48, label.textContent.length * 3.2 + 8),
+        );
+        const labelX = Math.max(
+          labelMargin,
+          Math.min(size.width - labelMargin, left),
+        );
         const labelY = warningRow(top, labelX, size.height, projectedSites.current, selectedId);
         label.style.transform = `translate(${labelX}px, ${labelY}px) translate(-50%, -50%)`;
       }

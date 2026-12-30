@@ -125,7 +125,7 @@ export default function SpiceIntelligenceDashboard({ onNavigate }) {
                 Open Spice Operations
               </ActionButton>
               <ActionButton icon="water" variant="secondary" onClick={() => onNavigate('water-reserves')}>
-                Review Stillsuit Reserves
+                Review Water Reserves
               </ActionButton>
             </div>
           </Panel>
