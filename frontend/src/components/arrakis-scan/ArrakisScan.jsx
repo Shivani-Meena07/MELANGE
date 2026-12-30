@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useReducer, useRef, useState } from 'react';
+import { resolveRegistration, siteAssessments, validSiteList } from './siteAssessments.js';
 import { adaptSiteMetadata } from '../arrakis-map/data/siteAdapter.js';
 import { demoSites } from '../arrakis-map/data/demo.js';
 import { applySiteRiskUpdates } from '../arrakis-map/data/adapter.js';
@@ -171,23 +172,96 @@ function MapLegend({ items }) {
   );
 }
 
-  export default function ArrakisScan({ onBack, onProceed }) {
+function createForSite(databaseSite) {
+  const now = new Date().toISOString();
+  return createThreatAssessment({
+    site_id: databaseSite.site_id,
+    region_id: databaseSite.region_id,
+    as_of: now,
+
+    weather: [{
+      observed_at: now,
+      wind_speed_kmh: 45,
+      dust_density_pct: 65,
+      visibility_m: 1200,
+    }],
+
+    signals: [{
+      observed_at: now,
+      seismic_index: 40,
+      vibration_index: 35,
+      extraction_intensity_pct: 50,
+    }],
+
+    operations: [{
+      operation_id: `OP-${databaseSite.site_id}`,
+      active: true,
+      personnel_count: 4,
+      active_harvester_count: 2,
+      extraction_tonnes_per_hour: 120,
+    }],
+
+    shield: {
+      shield_id: `SH-${databaseSite.site_id}`,
+      active: false,
+      available: true,
+      integrity_pct: 100,
+      energy_capacity_kwh: 100,
+      remaining_kwh: 80,
+      rated_strength: 100,
+      power_kw: 12,
+      coverage_pct: 100,
+    },
+
+    storm_minutes: 60,
+    worm_minutes: 60,
+  });
+}
+
+const assessmentApi = { history: getThreatAssessments, create: createForSite };
+
+function SitePanel({ registration, location, onProceed }) {
+  const { site, message } = registration;
+  const requests = useRef(null);
+  const [state, update] = useReducer((current, patch) => ({ ...current, ...patch }), {
+    loading: Boolean(site),
+  });
+
+  useEffect(() => {
+    if (!site) return;
+    const session = siteAssessments(site, assessmentApi, update);
+    requests.current = session;
+    session.load();
+    return () => session.dispose();
+  }, [site]);
+
+  return (
+    <SelectedLocationPanel
+      location={location}
+      onProceed={onProceed}
+      registrationMessage={message}
+      canCreateAssessment={Boolean(site?.region_id)}
+      threatAssessments={state.assessments}
+      threatLoading={state.loading}
+      threatError={state.error}
+      creatingAssessment={state.creating}
+      createAssessmentError={state.createError}
+      onCreateAssessment={() => requests.current?.create()}
+    />
+  );
+}
+
+export default function ArrakisScan({ onBack, onProceed }) {
   const [selectedFilters, setSelectedFilters] = useState(
     () => new Set(DEFAULT_ACTIVE_FILTERS),
   );
 
 const [regions, setRegions] = useState([]);
-const [sites, setSites] = useState([]);
+const [sites, setSites] = useState();
 const [initialLocation, setInitialLocation] = useState(SAMPLE_LOCATION);
 const [selectedSiteId, setSelectedSiteId] = useState(null);
 const [loading, setLoading] = useState(true);
 const [apiError, setApiError] = useState('');
-
-const [threatAssessments, setThreatAssessments] = useState([]);
-const [threatLoading, setThreatLoading] = useState(false);
-const [threatError, setThreatError] = useState('');
-const [creatingAssessment, setCreatingAssessment] = useState(false);
-const [createAssessmentError, setCreateAssessmentError] = useState('');
 
 const [threatRiskUpdates, setThreatRiskUpdates] = useState([]);
 const [threatApiState, setThreatApiState] = useState('loading');
@@ -205,145 +279,42 @@ const selectedLocation = selectedMapSite
     }
   : initialLocation;
 
-    async function handleCreateThreatAssessment() {
-  if (!selectedLocation?.id) return;
-
-  const databaseSite = sites.find(
-    (site) => site.site_id === selectedLocation.id
-  );
-
-  if (!databaseSite?.region_id) {
-    setCreateAssessmentError(
-      'This is a simulated map location, not a registered database extraction site.'
-    );
-    return;
-  }
-
-  try {
-    setCreatingAssessment(true);
-    setCreateAssessmentError('');
-
-    const now = new Date().toISOString();
-
-    const payload = {
-  site_id: databaseSite.site_id,
-  region_id: databaseSite.region_id,
-  as_of: now,
-
-  weather: [{
-    observed_at: now,
-    wind_speed_kmh: 45,
-    dust_density_pct: 65,
-    visibility_m: 1200,
-  }],
-
-  signals: [{
-    observed_at: now,
-    seismic_index: 40,
-    vibration_index: 35,
-    extraction_intensity_pct: 50,
-  }],
-
-  operations: [{
-    operation_id: `OP-${databaseSite.site_id}`,
-    active: true,
-    personnel_count: 4,
-    active_harvester_count: 2,
-    extraction_tonnes_per_hour: 120,
-  }],
-
-  shield: {
-    shield_id: `SH-${databaseSite.site_id}`,
-    active: false,
-    available: true,
-    integrity_pct: 100,
-    energy_capacity_kwh: 100,
-    remaining_kwh: 80,
-    rated_strength: 100,
-    power_kw: 12,
-    coverage_pct: 100,
-  },
-
-  storm_minutes: 60,
-  worm_minutes: 60,
-};
-
-    await createThreatAssessment(payload);
-
-    const result = await getThreatAssessments(selectedLocation.id);
-    setThreatAssessments(result.assessments || []);
-  } catch (error) {
-    console.error('Failed to create threat assessment:', error);
-    setCreateAssessmentError(
-      error.message || 'Unable to create assessment.',
-    );
-  } finally {
-    setCreatingAssessment(false);
-  }
-}
-
-useEffect(() => {
-  async function loadMappingData() {
-    try {
-      setLoading(true);
-      setApiError('');
-
-      const [regionsData, sitesData] = await Promise.all([
-        getRegions(),
-        getExtractionSites(),
-      ]);
-
-      setRegions(regionsData);
-      setSites(sitesData);
-
-      const initialSite = sitesData.find(
-        (site) => site.site_id === SAMPLE_LOCATION.id,
-      );
-
-      if (initialSite) {
-        const siteDetails = await getExtractionSite(initialSite.site_id);
-        setInitialLocation(adaptSiteMetadata(siteDetails, SAMPLE_LOCATION));
-      }
-    } catch (error) {
-      console.error('Failed to load Arrakis mapping data:', error);
-      setApiError('Unable to connect to the Arrakis database.');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  loadMappingData();
-
-}, []);
+const registration = resolveRegistration(sites, selectedLocation.id);
 
 useEffect(() => {
   let active = true;
-
-  async function loadThreatAssessments() {
-    if (!selectedLocation.id) return;
-
+  async function loadSites() {
     try {
-      setThreatLoading(true);
-      setThreatError('');
-      setThreatAssessments([]);
-
-      const result = await getThreatAssessments(selectedLocation.id);
-      if (active) setThreatAssessments(result.assessments || []);
-    } catch (error) {
+      const data = await getExtractionSites();
       if (!active) return;
-      console.error('Failed to load threat assessments:', error);
-      setThreatError('Unable to load threat intelligence.');
-    } finally {
-      if (active) setThreatLoading(false);
+      if (!validSiteList(data)) {
+        throw new Error('Invalid extraction site list');
+      }
+      setSites(data);
+      const initialSite = data.find(site => site.site_id === SAMPLE_LOCATION.id);
+      if (initialSite) {
+        const details = await getExtractionSite(initialSite.site_id);
+        if (active) setInitialLocation(adaptSiteMetadata(details, SAMPLE_LOCATION));
+      }
+    } catch {
+      if (!active) return;
+      setSites(current => current ?? null);
+      setApiError('Unable to load extraction site data.');
     }
   }
 
-  loadThreatAssessments();
-
-  return () => {
-    active = false;
-  };
-}, [selectedLocation.id]);
+  Promise.all([
+    loadSites(),
+    getRegions().then(data => {
+      if (active) setRegions(data);
+    }).catch(() => {
+      if (active) setApiError('Unable to load regions.');
+    }),
+  ]).finally(() => {
+    if (active) setLoading(false);
+  });
+  return () => { active = false; };
+}, []);
 
 useEffect(() => {
   let active = true;
@@ -416,7 +387,7 @@ useEffect(() => {
   };
   const dynamicStats = RESOURCE_STATS.map(stat => ({ ...stat, value: String(counts[stat.id]) }));
   const databaseNotice = apiError
-    ? 'DATABASE OFFLINE · SIMULATED DATA'
+    ? sites ? 'DATABASE METADATA UNAVAILABLE · SIMULATED MAP' : 'DATABASE OFFLINE · SIMULATED DATA'
     : loading
       ? 'CONNECTING TO ARRAKIS DATABASE...'
       : `DB · ${regions.length} REGIONS · ${sites.length} SITES · SIMULATED MAP`;
@@ -454,15 +425,11 @@ useEffect(() => {
               <MapLegend items={MAP_LEGEND_ITEMS} />
             </div>
           </div>
-          <SelectedLocationPanel
+          <SitePanel
+            key={selectedLocation.id}
+            registration={registration}
             location={selectedLocation}
             onProceed={onProceed}
-            threatAssessments={threatAssessments}
-            threatLoading={threatLoading}
-            threatError={threatError}
-            creatingAssessment={creatingAssessment}
-            createAssessmentError={createAssessmentError}
-            onCreateAssessment={handleCreateThreatAssessment}
           />
         </div>
       </div>

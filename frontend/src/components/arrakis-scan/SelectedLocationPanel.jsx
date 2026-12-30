@@ -14,6 +14,8 @@ function DataRow({ label, children, className = "" }) {
 export default function SelectedLocationPanel({
   location,
   onProceed,
+  registrationMessage,
+  canCreateAssessment,
   threatAssessments = [],
   threatLoading = false,
   threatError = "",
@@ -94,12 +96,16 @@ export default function SelectedLocationPanel({
         <button
           type="button"
           onClick={onCreateAssessment}
-          disabled={creatingAssessment || threatLoading}
+          disabled={!canCreateAssessment || creatingAssessment || threatLoading}
         >
           {creatingAssessment
             ? "GENERATING..."
             : "RUN NEW THREAT ASSESSMENT"}
         </button>
+
+        {!canCreateAssessment && !registrationMessage && (
+          <p>This registered site needs a region assignment before a new assessment can run.</p>
+        )}
 
         {createAssessmentError && (
           <p className="arrakis-threat-error">
@@ -107,7 +113,9 @@ export default function SelectedLocationPanel({
           </p>
         )}
 
-        {threatLoading ? (
+        {registrationMessage ? (
+          <p role="status">{registrationMessage}</p>
+        ) : threatLoading ? (
           <p>Loading threat assessments...</p>
         ) : threatError ? (
           <p>{threatError}</p>
