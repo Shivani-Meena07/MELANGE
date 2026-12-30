@@ -37,8 +37,8 @@ const MODULES = [
   },
   {
     id: 'water-reserves',
-    label: 'Stillsuit Reserves',
-    displayLabel: 'STILLSUIT RESERVES',
+    label: 'Water Reserves',
+    displayLabel: 'WATER RESERVES',
     screen: 5,
   },
   {
@@ -54,6 +54,32 @@ const MODULES = [
     screen: 7,
   },
 ];
+
+const MISSION_BRIEFING = [
+  'WELCOME, COMMANDER!!',
+  'Your mission begins here, Commander.',
+  'The sands of Arrakis await your command. Enter the control centre and take your place in the fate of the desert.',
+  'Select a computer station to access its module.',
+  'THE FUTURE OF ARRAKIS IS IN YOUR HANDS.',
+];
+const MISSION_BRIEFING_LENGTH = MISSION_BRIEFING.reduce(
+  (length, line) => length + line.length,
+  0,
+);
+let missionBriefingCompleted = false;
+
+function getTypedMissionLines(visibleCharacters) {
+  let offset = 0;
+  return MISSION_BRIEFING.map((text) => {
+    const start = offset;
+    offset += text.length;
+    return {
+      text,
+      visible: text.slice(0, Math.max(0, visibleCharacters - start)),
+      typing: visibleCharacters >= start && visibleCharacters < offset,
+    };
+  });
+}
 
 const MONITOR_HOTSPOTS = [
   { screen: 1, left: 20.2, top: 28.6, width: 9.2, height: 9.6 },
@@ -74,6 +100,9 @@ export default function ControlRoom({ reducedMotion: parentReducedMotion }) {
   const prefersReducedMotion = useReducedMotion();
   const reducedMotion = parentReducedMotion || prefersReducedMotion;
   const [activeModule, setActiveModule] = useState(getModuleFromHash);
+  const [visibleMissionCharacters, setVisibleMissionCharacters] = useState(
+    () => missionBriefingCompleted ? MISSION_BRIEFING_LENGTH : 0,
+  );
 
   useEffect(() => {
     const syncModuleFromHistory = () => setActiveModule(getModuleFromHash());
@@ -86,6 +115,36 @@ export default function ControlRoom({ reducedMotion: parentReducedMotion }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (missionBriefingCompleted) {
+      setVisibleMissionCharacters(MISSION_BRIEFING_LENGTH);
+      return undefined;
+    }
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      missionBriefingCompleted = true;
+      setVisibleMissionCharacters(MISSION_BRIEFING_LENGTH);
+      return undefined;
+    }
+
+    let visibleCharacters = 0;
+    const timer = window.setInterval(() => {
+      visibleCharacters = Math.min(
+        visibleCharacters + 1,
+        MISSION_BRIEFING_LENGTH,
+      );
+      setVisibleMissionCharacters(visibleCharacters);
+
+      if (visibleCharacters === MISSION_BRIEFING_LENGTH) {
+        missionBriefingCompleted = true;
+        window.clearInterval(timer);
+      }
+    }, 60);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const missionLines = getTypedMissionLines(visibleMissionCharacters);
   const selectedModule = MODULES.find((module) => module.id === activeModule);
   const returnToCommand = () => {
     window.history.replaceState(
@@ -127,7 +186,7 @@ export default function ControlRoom({ reducedMotion: parentReducedMotion }) {
 
   if (selectedModule?.id === 'water-reserves') {
     return (
-      <Suspense fallback={<div className="module-chunk-loading" role="status">OPENING STILLSUIT RESERVES...</div>}>
+      <Suspense fallback={<div className="module-chunk-loading" role="status">OPENING WATER RESERVES...</div>}>
         <WaterReserves onBack={returnToCommand} />
       </Suspense>
     );
@@ -174,6 +233,44 @@ export default function ControlRoom({ reducedMotion: parentReducedMotion }) {
       <ParticleField scene="control-room" />
 
       <nav className="monitor-navigation" aria-label="Control room modules">
+        <h1 className="control-room-mission-heading" aria-label={MISSION_BRIEFING[0]}>
+          <span aria-hidden="true">
+            {missionLines[0].visible}
+            {missionLines[0].typing && <i className="mission-briefing-cursor" />}
+          </span>
+        </h1>
+
+        <section
+          className={`control-room-mission-briefing${visibleMissionCharacters >= MISSION_BRIEFING[0].length ? ' control-room-mission-briefing--active' : ''}`}
+          aria-label="Mission briefing"
+          aria-live="off"
+        >
+          <p aria-label={MISSION_BRIEFING[1]}>
+            <span aria-hidden="true">
+              {missionLines[1].visible}
+              {missionLines[1].typing && <i className="mission-briefing-cursor" />}
+            </span>
+          </p>
+          <p aria-label={MISSION_BRIEFING[2]}>
+            <span aria-hidden="true">
+              {missionLines[2].visible}
+              {missionLines[2].typing && <i className="mission-briefing-cursor" />}
+            </span>
+          </p>
+          <p aria-label={MISSION_BRIEFING[3]}>
+            <span aria-hidden="true">
+              {missionLines[3].visible}
+              {missionLines[3].typing && <i className="mission-briefing-cursor" />}
+            </span>
+          </p>
+          <p className="control-room-mission-briefing__final" aria-label={MISSION_BRIEFING[4]}>
+            <strong aria-hidden="true">
+              {missionLines[4].visible}
+              {missionLines[4].typing && <i className="mission-briefing-cursor" />}
+            </strong>
+          </p>
+        </section>
+
         {MONITOR_HOTSPOTS.map((hotspot) => {
           const module = MODULES.find(
             (item) => item.screen === hotspot.screen,

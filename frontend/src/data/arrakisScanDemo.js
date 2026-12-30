@@ -26,7 +26,12 @@ export const MAP_FILTERS = [
   { id: 'restricted', label: 'Restricted', icon: 'restricted' },
 ];
 
-export const DEFAULT_ACTIVE_FILTERS = ['resource-rich'];
+export const DEFAULT_ACTIVE_FILTERS = [
+  'resource-rich',
+  'risk-zones',
+  'active-sites',
+  'restricted',
+];
 
 export const MAP_LEGEND_ITEMS = [
   { id: 'spice-deposits', label: 'Spice Deposits', icon: 'spice' },

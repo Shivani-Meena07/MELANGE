@@ -22,12 +22,17 @@ class MainIntegrationTests(unittest.TestCase):
         response = self.client.get("/api/threats/scenarios")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.json()["scenarios"]), 7)
-        registered = [
-            route
-            for included in self.app.routes
-            for route in getattr(getattr(included, "original_router", None), "routes", [])
-            if getattr(route, "path", None) == "/api/threats/scenarios"
-        ]
+        registered = []
+        for included in self.app.routes:
+            if getattr(included, "path", None) == "/api/threats/scenarios":
+                registered.append(included)
+            else:
+                router = getattr(included, "original_router", None)
+                registered.extend(
+                    route
+                    for route in getattr(router, "routes", [])
+                    if getattr(route, "path", None) == "/api/threats/scenarios"
+                )
         self.assertEqual(len(registered), 1)
 
     def test_api_routes_share_the_configured_test_database(self):

@@ -317,24 +317,32 @@ useEffect(() => {
 }, []);
 
 useEffect(() => {
+  let active = true;
+
   async function loadThreatAssessments() {
     if (!selectedLocation.id) return;
 
     try {
       setThreatLoading(true);
       setThreatError('');
+      setThreatAssessments([]);
 
       const result = await getThreatAssessments(selectedLocation.id);
-      setThreatAssessments(result.assessments || []);
+      if (active) setThreatAssessments(result.assessments || []);
     } catch (error) {
+      if (!active) return;
       console.error('Failed to load threat assessments:', error);
       setThreatError('Unable to load threat intelligence.');
     } finally {
-      setThreatLoading(false);
+      if (active) setThreatLoading(false);
     }
   }
 
   loadThreatAssessments();
+
+  return () => {
+    active = false;
+  };
 }, [selectedLocation.id]);
 
 useEffect(() => {
